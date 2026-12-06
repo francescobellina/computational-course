@@ -120,7 +120,7 @@ $T_f=T(0)/2$.
 Ognuna delle tre condizioni, se viene meno, sposta $T_f$ in un modo
 riconoscibile. I numeri qui sotto vengono dal cluster di 256 atomi di Ag
 dell'Esercizio 1
-([notebook PART 1 + 2](../../notebooks/esame/esercizio1_part1_2.ipynb), §4).
+([notebook dell'Esercizio 1](../../notebooks/esame/esercizio1.ipynb), §2; il bulk senza superfici è nel §3).
 
 **1. Partenza fuori dal minimo.** Se $V(q(0))=V_0+\Delta U$, l'energia in
 eccesso è $\tfrac32Nk_BT(0)+\Delta U$. In regime armonico si divide ancora a

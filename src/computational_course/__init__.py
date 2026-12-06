@@ -22,6 +22,7 @@ from .md import (
     run_md,
 )
 from .md_p7 import (
+    VerletCage,
     lj_p7_model,
     max_force,
     production_stats,
@@ -42,6 +43,7 @@ from .ovito_visualization import (
 from .paths import find_project_root
 
 __all__ = [
+    "VerletCage",
     "assign_vel",
     "build_neighbor_list",
     "check_fcc",

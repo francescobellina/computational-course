@@ -1,0 +1,49 @@
+% Scaletta delle slide: usata da esercizio1_orale.tex e, da sola, da solo_slide.tex.
+\scheda{Il problema e il modello}
+  {\inslide{Tab.~parametri del punto 1}, in inglese}
+  {256 atomi di Ag, potenziale LJ tagliato a \qty{4,5}{\angstrom}. Il polinomio $P_7$ porta energia e forza a zero senza salti.}
+  {Perché il polinomio è proprio di grado 7?}
+\scheda{Punto 1: quanto può essere lungo il timestep?}
+  {\inslide{Fig.~\texttt{02\_passo}}, pannello sinistro}
+  {Timestep ottimale 20, 8, 3 e \qty{2}{fs} a 30, 300, 1200 e \qty{2500}{K}: più gli atomi sono veloci, più il timestep è corto.}
+  {Che cosa misura $\dErel$, e che cosa non vede?}
+\scheda{Punto 1: lo sharp cutoff}
+  {\inslide{Fig.~\texttt{02\_passo}}, pannello destro}
+  {Da \qty{300}{K} in su nessun timestep è valido e le curve sono piatte: sbaglia il modello, non l'integratore.}
+  {Perché a \qty{30}{K} lo sharp cutoff funziona?}
+\scheda{Punto 1: centro e vertice}
+  {\inslide{Fig.~\texttt{03\_traiettorie}}, con il cluster in 3D}
+  {A \qty{30}{K} vibrano entrambi, il vertice 3 volte di più. A \qty{2500}{K} il vertice lascia il sito, il centro no.}
+  {Perché si toglie il momento angolare?}
+\scheda{Punto 2: partire dal minimo}
+  {Fig.~\texttt{04\_steepest\_descent}}
+  {598 iterazioni, \qty{0,22}{eV} in meno. L'energia scende sempre e la forza massima arriva sotto la soglia.}
+  {La \emph{steepest descent} trova il minimo globale?}
+\scheda{Punto 2: quando vale $\avg{T}=\Tini/2$}
+  {Fig.~\texttt{05\_temperatura\_cluster}}
+  {Vale a bassa temperatura e partendo dal minimo (rapporto 1,005 a \qty{30}{K}). A \qty{2500}{K} il rapporto è 0,86.}
+  {Quali condizioni vengono meno, e a quali temperature?}
+\scheda{Punto 2: tre effetti, tre firme}
+  {Fig.~\texttt{06\_meccanismi}}
+  {Il $P_7$ spinge il rapporto sopra 1; l'anarmonicità di LJ e la superficie lo spingono sotto.}
+  {Come si distingue un effetto del modello da uno fisico?}
+\scheda{Punto 3: senza superficie}
+  {Fig.~\texttt{07\_bulk\_e\_cluster}}
+  {Nel bulk il rapporto resta tra 1,00 e 1,04 fino a \qty{2500}{K} e nessun atomo lascia il sito.}
+  {Le periodic boundary conditions danno davvero un cristallo infinito?}
+\scheda{Punto 3: l'ampiezza di vibrazione}
+  {Fig.~\texttt{08\_ampiezza}}
+  {$\avg{u^2}$ cresce quasi linearmente con $\avg{T}$ fino a \qty{0,030}{\angstrom\squared}: gli atomi vibrano e non diffondono.}
+  {Perché i dati stanno sotto la retta armonica?}
+\scheda{Punto 4: l'adatom sulle due superfici}
+  {Fig.~\texttt{09\_adatomo\_xy}}
+  {A \qty{800}{K}, in \qty{250}{ps}: pochi hop lunghi su (100), un centinaio di hop corti su (111).}
+  {Perché l'adatom su (100) parte da un hollow site a quattro?}
+\scheda{Punto 4: perché (111) è più veloce}
+  {Fig.~\texttt{10\_adatomo\_distanza} e le due barriere, 0,42 e \qty{0,22}{eV}}
+  {Barriera dimezzata, frequenza di hop circa 14 volte più alta (media su 4 seed).}
+  {Che cosa succederebbe a \qty{300}{K}?}
+\scheda{Conclusioni e limiti}
+  {Tabella dei risultati principali}
+  {Conta da dove si parte, quanto è armonico il potenziale e se c'è una superficie. LJ serve a capire il metodo, non a prevedere l'Ag vero.}
+  {Che cosa cambierebbe con un potenziale a molti corpi?}

@@ -43,7 +43,7 @@ nello stesso modo.
   cancellazione, diviso per $h$, domina.
 - **Curvatura.** Il $P_7$ deve annullare energia e tre derivate in 0.3 Å, quindi è
   molto curvo: fino a 5.9 eV/Å², contro 0.16 eV/Å² di LJ in $r_p$
-  ([PART 1 + 2](../../../notebooks/esame/esercizio1_part1_2.ipynb), §4.4).
+  ([Exercise 1](../../../notebooks/esame/esercizio1.ipynb), §2, approfondimento «l'irrigidimento del raccordo $P_7$»).
   È la causa dell'eccesso di $\langle T\rangle$ tra 100 e 900 K nel punto 2.
 
 ## 3. Che cosa misura il criterio sul passo
@@ -59,34 +59,45 @@ $(\omega\Delta t)^2$. Per il modo più veloce del cluster (7.6 THz, periodo
 Nel punto 1, a 30 K con 20 fs, il criterio è rispettato
 ($6\times10^{-6}$), ma la media di $E_\text{tot}$ è più alta di $E_0$ del 4% di
 $K_0$. Con 2 fs lo spostamento sparisce. L'effetto su $\langle T\rangle$ è
-$-1.3\%$ (18.16 K contro 18.40 K)
-([PART 1 + 2](../../../notebooks/esame/esercizio1_part1_2.ipynb), §1).
+$-1.2\%$ (18.19 K contro 18.42 K)
+([Exercise 1](../../../notebooks/esame/esercizio1.ipynb), §1, approfondimento «che cosa non vede il criterio»).
 
 ## 4. Robustezza del passo ottimale
 
 $\delta E$ viene da una sola traiettoria, e cambia di qualche punto percentuale
-con il seme delle velocità iniziali. Nel punto 1 il passo ottimale e il
-successivo sono stati ripetuti con 4 semi. I passi ottimali (20, 8, 3, 2 fs)
-restano validi con tutti i semi, mentre il successivo fallisce con la maggior
-parte. A 1200 K, 4 fs passa con 2 semi su 4: è al limite
-([PART 1 + 2](../../../notebooks/esame/esercizio1_part1_2.ipynb), §1).
+con il seme delle velocità iniziali. Vicino alla soglia un solo seme può
+decidere in un senso o nell'altro: a 1200 K, con un solo seme, il passo
+ottimale era 3 fs con la cella ricostruita e 4 fs con l'ordine degli atomi del
+file. Per questo nel notebook completo l'intera scansione del punto 1 si fa con
+4 semi, e un passo è valido solo se rispetta il criterio con tutti. I passi
+ottimali (20, 8, 3, 2 fs) sono validi con tutti e 4; il passo successivo
+fallisce con tutti, tranne a 1200 K, dove 4 fs passa con 3 semi su 4: è al
+limite
+([Exercise 1](../../../notebooks/esame/esercizio1.ipynb), §1).
 
 ## 5. Momento angolare
 
 In un cluster isolato il momento angolare $\mathbf L$ si conserva, e
 `assign_vel` toglie solo la quantità di moto. Con $\mathbf L\neq0$ il cluster
 ruota rigidamente con $\boldsymbol\omega=I^{-1}\mathbf L$ per tutto il run. A
-2500 K il vertice, a 12.6 Å dal centro, si sposterebbe di 7.3 Å in 16 ps per la
-sola rotazione, più del suo moto vero. `remove_angular_momentum` sottrae
+2500 K il vertice, a 12.6 Å dal centro, si sposterebbe di 5.3 Å in 16 ps per la sola
+rotazione (il valore dipende dalle velocità iniziali), più del suo moto vero. `remove_angular_momentum` sottrae
 $\boldsymbol\omega\times(\mathbf r-\mathbf r_\text{cm})$ dalle velocità, che poi
 si riscalano a $T_\text{ini}$.
 
 ## 6. La cella
 
-- `fcc100a256.txt` non è ancora in `data/raw/`: la cella si ricostruisce con
-  `fcc_supercell` ($4\times4\times4$ celle, $a=4.1604$ Å). La stessa costruzione
-  con $3\times3\times3$ celle riproduce esattamente il file del corso
-  `fcc100a108.txt`.
+- `fcc100a256.txt` è in `data/raw/` dal 4 dicembre 2026, e il notebook
+  completo lo legge. Ha le stesse posizioni della cella ricostruita con
+  `fcc_supercell` ($4\times4\times4$ celle, $a=4.1604$ Å), ma gli atomi in un
+  altro ordine. La stessa costruzione con $3\times3\times3$ celle riproduce
+  esattamente il file del corso `fcc100a108.txt`.
+- Gli atomi occupano $3.5a=14.5614$ Å per lato; con il mezzo passo in più si
+  ottiene $L=4a=16.6416$ Å, il lato della cella periodica dei punti 3 e 4.
+- `fcc111a336+1.txt` (punto 4) ha 6 piani da 56 atomi e l'adatomo nell'ultima
+  riga. Con $L_y=20.3817$ Å, come nel testo, le file lungo $y$ non chiudono il
+  periodo, che sarebbe $7a/\sqrt2=20.5929$ Å (vedi la
+  [Consegna](consegna.md), note di lettura).
 - I siti sono $(i,j,k)\,a/2$ con $i+j+k$ pari, $i,j,k=0\dots7$. Il vertice
   $(0,0,0)$ è occupato, $(7,7,7)$ no: dei vertici del cubo ne sono occupati
   4 su 8.
@@ -114,4 +125,13 @@ si riscalano a $T_\text{ini}$.
 Il calcolo di energia e forze scorre tutte le $N(N-1)/2$ coppie ($O(N^2)$),
 compilato con Numba. Per 256 atomi costa circa 0.1 ms per chiamata, 10 volte
 meno della versione NumPy (appendice
-[Efficienza del codice](../../../notebooks/appendici/efficienza_codice.ipynb)). L'intero notebook PART 1 + 2 gira in circa 2 minuti.
+[Efficienza del codice](../../../notebooks/appendici/efficienza_codice.ipynb)).
+Con la *Verlet cage* di CMS.7
+(`lj_p7_model(..., verlet_radius=r_c + 0.5)`) si sommano solo le coppie della
+lista, ricostruita quando un atomo si è spostato più di 0.2 Å: la dinamica è
+identica bit per bit, il passo è 2–3 volte più rapido con 256–337 atomi e circa
+6–7 volte con 2048. Lo scaling non è ancora lineare, perché ogni ricostruzione
+è $O(N^2)$: servirebbero le *linked cells* (notebook dell'Esercizio 1, §0,
+approfondimento «Verlet cage»). Il notebook completo dell'Esercizio 1 gira in circa 9 minuti, quasi metà dei
+quali per la scansione del passo del punto 1 con 4 semi (il notebook PART 1 + 2,
+in archivio, ne richiedeva circa 2).

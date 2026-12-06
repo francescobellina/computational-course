@@ -1,0 +1,103 @@
+% Stile del documento: riprende theme/appunti.cls e i colori di p1 (book/pdf/libro.pdf).
+% Si compila con LuaLaTeX.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{stile}[2026/12/06 Esercizio 1: stile degli appunti]
+\RequirePackage[a4paper,left=2.45cm,right=2.45cm,top=2.4cm,bottom=2.7cm]{geometry}
+\RequirePackage{fontspec}
+\RequirePackage[italian,shorthands=off]{babel}
+\RequirePackage{microtype,csquotes,etoolbox}
+\RequirePackage{amsmath,amssymb,mathtools,bm}
+\RequirePackage{graphicx,booktabs,tabularx,array,enumitem,float,needspace}
+\RequirePackage{siunitx}
+\sisetup{output-decimal-marker={,},per-mode=symbol,range-phrase=--,range-open-phrase={},range-units=single,
+  list-final-separator={ e },list-pair-separator={ e },uncertainty-mode=separate,exponent-product=\cdot,reset-text-series=false,text-series-to-math=true}
+\DeclareSIUnit\angstrom{Å}
+\RequirePackage{xcolor}
+\definecolor{testo}{HTML}{20252B}
+\definecolor{fonte}{HTML}{66717D}
+\definecolor{link-interno}{HTML}{31547A}
+\definecolor{link-citazione}{HTML}{914568}
+\newcommand{\coloribox}[5]{\definecolor{#1-bordo}{HTML}{#2}\definecolor{#1-sfondo}{HTML}{#3}%
+  \definecolor{#1-testata}{HTML}{#4}\definecolor{#1-testo}{HTML}{#5}}
+\coloribox{risultato}{355B8C}{F1F5FA}{DFE8F3}{20252B}
+\coloribox{definizione}{C88735}{FBF6ED}{F2E5CF}{20252B}
+\coloribox{attenzione}{B34D48}{FBF2F1}{F3E1DF}{20252B}
+\coloribox{approfondimento}{75648F}{F5F2F8}{E8E2F0}{20252B}
+\coloribox{mappa}{817B5B}{F7F6F0}{EBE9DD}{20252B}
+\coloribox{inpratica}{6E767F}{F6F7F8}{DFE2E5}{20252B}
+\definecolor{slide}{HTML}{C0262D}
+\definecolor{chiave}{HTML}{8E2B2B}
+\color{testo}
+\pagestyle{plain}
+
+% Annotazioni: verde = sottolineato, «rosso scuro» = frase chiave, rosa = elemento che va nelle slide.
+\RequirePackage{luacolor,lua-ul}
+\NewDocumentCommand{\sott}{+m}{\underLine{#1}}
+\NewDocumentCommand{\chiave}{+m}{{\color{chiave}\underLine{#1}}}
+\NewDocumentCommand{\inslide}{m}{{\bfseries\color{slide}#1}}
+
+\RequirePackage[font={small,it},labelfont={it},labelsep=period]{caption}
+\addto\captionsitalian{\renewcommand{\figurename}{Fig.}\renewcommand{\tablename}{Tab.}}
+\AtBeginEnvironment{table}{\small}
+\setlist{itemsep=1pt,topsep=3pt,parsep=1pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\RequirePackage{titlesec}
+\RequirePackage[titles]{tocloft}
+\setlength{\cftbeforesecskip}{2.2pt}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries}{}{0em}{}
+
+\RequirePackage[colorlinks=true,linkcolor=link-interno,citecolor=link-citazione,urlcolor=link-interno,
+  bookmarksnumbered=true]{hyperref}
+\RequirePackage{bookmark}
+
+\RequirePackage[most]{tcolorbox}
+\tcbuselibrary{listings}
+\tcbset{
+  p1box/.style={enhanced,breakable,arc=2.4mm,boxrule=0.5pt,left=2.6mm,right=2.6mm,top=1.4mm,bottom=1.4mm,
+    toptitle=0.8mm,bottomtitle=0.8mm,titlerule=0.4pt,fonttitle=\bfseries,
+    before skip=9pt plus 2pt minus 1pt,after skip=9pt plus 2pt minus 1pt},
+  p1colore/.style={colback=#1-sfondo,colframe=#1-bordo,colbacktitle=#1-testata,coltitle=testo,colupper=#1-testo},
+}
+\newcommand{\nuovobox}[2][]{\NewTColorBox{box#2}{ m }{p1box,p1colore=#2,title={##1},#1}}
+\nuovobox[breakable=false]{risultato}      % blu: risposta breve da esporre all'orale
+\nuovobox{definizione}                     % arancione: definizioni
+\nuovobox[breakable=false]{attenzione}                      % rosso: ambiguità e limiti
+\nuovobox{approfondimento}                 % viola: conti in più rispetto alla consegna
+\nuovobox[fontupper=\small]{mappa}         % grigio-verde: orientamento
+
+% Riga della fonte sotto i titoli.
+\newcommand{\fonte}[1]{{\par\nobreak\vspace{-0.3\baselineskip}\noindent\small\color{fonte}#1\par\nobreak\vspace{0.35\baselineskip}}}
+% Distinzione fissa: che cosa si vede, come si spiega, che cosa se ne ricava.
+\newcommand{\capolettera}[2]{\par\addvspace{4pt}\noindent{\bfseries\color{#1}#2.}\enspace\ignorespaces}
+\newcommand{\osservazione}{\capolettera{fonte}{Osservazione}}
+\newcommand{\interpretazione}{\capolettera{approfondimento-bordo}{Interpretazione}}
+\newcommand{\conclusione}{\capolettera{risultato-bordo}{Conclusione}}
+% Domanda e risposta.
+\newcommand{\domanda}[2]{\par\addvspace{7pt}\Needspace{3\baselineskip}\noindent\textbf{#1}\par\nobreak\vspace{1pt}\noindent #2\par}
+% Scheda di una slide: numero e titolo, grafico, messaggio, domanda.
+\newcounter{slide}
+\newcommand{\scheda}[4]{\stepcounter{slide}%
+  \begin{tcolorbox}[p1box,breakable=false,p1colore=mappa,title={\theslide.\enspace #1},fontupper=\small,before skip=6pt,after skip=6pt]
+  \begin{tabularx}{\linewidth}{@{}>{\bfseries}p{2.05cm}L@{}}
+    Grafico & #2\\ Messaggio & #3\\ Domanda & #4
+  \end{tabularx}\end{tcolorbox}}
+
+\newcommand{\kB}{k_{\mathrm B}}
+\newcommand{\avg}[1]{\langle #1\rangle}
+\newcommand{\Tini}{T_{\mathrm{ini}}}
+\newcommand{\dErel}{\delta E/|\avg{E}|}
+\newcommand{\fig}[3][\linewidth]{\begin{figure}[H]\centering\includegraphics[width=#1]{#2}\caption{#3}\label{fig:#2}\end{figure}}
+\newcommand{\captionslide}[1]{\captionsetup{labelfont={it,bf,color=slide}}\caption{#1}}
+\newcommand{\figslide}[3][\linewidth]{\begin{figure}[H]\centering\includegraphics[width=#1]{#2}\captionslide{#3}\label{fig:#2}\end{figure}}
+% Cella di codice: \codice{titolo}{file}
+\newtcbinputlisting{\codice}[2]{p1box,p1colore=inpratica,title={\texttt{#1}},listing only,listing file={#2},
+  listing options={language=Python,basicstyle=\ttfamily\fontsize{7.6}{8.8}\selectfont,columns=fullflexible,keepspaces=true,
+    showstringspaces=false,commentstyle=\color{fonte},stringstyle=\color{fonte},keywordstyle=\bfseries\color{risultato-bordo}}}
+\graphicspath{{figure/}}
+\endinput

@@ -1,0 +1,44 @@
+% Slides: only the items marked in pink in the annotated PDF. Build: latexmk -lualatex slide.tex
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{booktabs,tabularx,siunitx}
+\definecolor{blu}{HTML}{2B62A3}
+\definecolor{testo}{HTML}{20252B}
+\usefonttheme{serif}
+\setbeamercolor{frametitle}{fg=blu}
+\setbeamercolor{normal text}{fg=testo}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{\hfill\footnotesize\insertframenumber\hspace{1em}\vspace{0.6em}}
+\setbeamerfont{frametitle}{series=\bfseries,size=\large}
+\graphicspath{{figure/}}
+\newcommand{\Tini}{T_{\mathrm{ini}}}
+\hypersetup{pdftitle={Exercise 1: MD simulations of LJ-Ag}}
+\begin{document}
+
+\begin{frame}{Point 1: simulation setup}
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabularx}{\linewidth}{@{}>{\bfseries}p{3.2cm}X@{}}
+    \toprule
+    System & Isolated cluster, 256 Ag atoms, starting from the lattice in the file (not minimized) \\
+    Potential & LJ, $\varepsilon=\qty{0.345}{eV}$, $\sigma=\qty{2.644}{Å}$; $P_7$ junction from $r_p=\qty{4.2}{Å}$ to $r_c=\qty{4.5}{Å}$ \\
+    $\Tini$ & 30, 300, 1200 and \qty{2500}{K} \\
+    Timesteps $\Delta t$ & 14 values from 1 to \qty{25}{fs} \\
+    Length & 8000 steps per run: from \qty{8}{ps} (\qty{1}{fs}) to \qty{200}{ps} (\qty{25}{fs}) \\
+    Criterion & $\delta E/|\langle E\rangle|<10^{-5}$ after $t_{th}=\qty{3}{ps}$, with all 4 velocity seeds \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+\begin{frame}{Point 1: the optimal timestep decreases with temperature}
+  \centering
+  \includegraphics[height=0.68\textheight]{02_passo}
+
+  \vspace{2pt}
+  \footnotesize $P_7$ junction: 20, 8, 3 and \qty{2}{fs} at 30, 300, 1200 and \qty{2500}{K}.\quad Sharp cutoff: valid only at \qty{30}{K}.
+\end{frame}
+
+\begin{frame}{Point 1: the vertex atom leaves its site, the center atom does not}
+  \centering
+  \includegraphics[height=0.77\textheight]{03_traiettorie}
+\end{frame}
+
+\end{document}

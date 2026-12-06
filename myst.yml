@@ -31,10 +31,10 @@ project:
         - file: notebooks/laboratori/steepest_descent.ipynb
     - title: "Parte III — Esame"
       children:
-        - title: "Esercizio 1 — MD di LJ-Ag (PART 1 + 2)"
+        - title: "Esercizio 1 — MD di LJ-Ag"
           children:
             - file: book/esame/esercizio1/consegna.md
-            - file: notebooks/esame/esercizio1_part1_2.ipynb
+            - file: notebooks/esame/esercizio1.ipynb
             - file: book/esame/esercizio1/note_tecniche.md
         - file: book/esame/orale_domande.md
     - title: "Appendici"

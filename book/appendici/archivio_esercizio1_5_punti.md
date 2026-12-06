@@ -3,13 +3,13 @@
 
 :::{important} Non è la consegna d'esame
 Questa versione dell'esercizio (`Exercise-MD.pdf`) è arrivata per errore il 24
-novembre 2026, al posto della consegna *PART 1 + 2*, che è nella pagina
-[Consegna e piano](../esame/esercizio1/consegna.md). Ha temperature diverse, 5000 passi per prova e
+novembre 2026, al posto della consegna *PART 1 + 2*; il testo completo dell'esercizio, in 4
+punti, è nella pagina [Consegna e piano](../esame/esercizio1/consegna.md). Ha temperature diverse, 5000 passi per prova e
 due punti in più sull'adatomo in superficie. I punti 1–3 sono stati risolti e
-restano qui; i punti 4–5 potrebbero servire per una parte successiva
-dell'esercizio. Le parti di metodo utili anche per la consegna vera (numerica
+restano qui; i punti 4–5 corrispondono, con parametri diversi, al punto 4 del
+testo completo, risolto nel notebook dell'Esercizio 1. Le parti di metodo utili anche per la consegna vera (numerica
 del raccordo, robustezza del passo, energia «ombra», momento angolare) sono
-state riportate nel notebook PART 1 + 2 e nelle [Note tecniche](../esame/esercizio1/note_tecniche.md).
+state riportate nel notebook [Exercise 1](../../notebooks/esame/esercizio1.ipynb) e nelle [Note tecniche](../esame/esercizio1/note_tecniche.md).
 :::
 
 ## Il testo

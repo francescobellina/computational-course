@@ -1,0 +1,733 @@
+% Esercizio 1 di dinamica molecolare: documento per l'orale.
+% Figure:      uv run python docs/esercizio1_orale/figure.py
+% Compilare:   cd docs/esercizio1_orale && latexmk -lualatex esercizio1_orale.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage{stile}
+\hypersetup{pdftitle={Esercizio 1: dinamica molecolare di Ag con Lennard-Jones},pdfauthor={Francesco Bellina}}
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries Dinamica molecolare dell'argento\\[2pt] con il potenziale di Lennard-Jones\par}
+  \vspace{6pt}{\large Esercizio 1 del corso Computational Materials Science\par}
+  \vspace{6pt}{Francesco Bellina\par}
+\end{center}
+
+\begin{boxmappa}{Obiettivo}
+Rispondere ai quattro punti della consegna~\cite{consegna} e preparare la discussione orale. I numeri e i dati delle figure
+vengono dal notebook dell'esercizio~\cite{notebook}. Ogni risposta distingue tre livelli: \textbf{osservazione} (che cosa si
+legge nel grafico), \textbf{interpretazione} (come lo si spiega) e \textbf{conclusione} (che cosa se ne ricava).
+
+I riquadri \textbf{blu} contengono la risposta breve da esporre, quelli \textbf{rossi} i limiti, quelli
+\textbf{viola} i conti in più rispetto alla consegna. Le etichette \inslide{Fig.} e \inslide{Tab.} in rosso indicano che cosa va nelle
+slide.
+\end{boxmappa}
+
+{\footnotesize\tableofcontents}
+
+\clearpage
+\section*{Sintesi dei risultati}
+\addcontentsline{toc}{section}{Sintesi dei risultati}
+
+\begin{table}[H]\centering
+\begin{tabularx}{\linewidth}{@{}P{3.9cm}P{4.9cm}L@{}}
+\toprule
+Punto & Risultato & Perché \\
+\midrule
+\textbf{1.} Timestep ottimale, junction $P_7$ & 20, 8, 3 e \qty{2}{fs} a 30, 300, 1200 e \qty{2500}{K} & Atomi più veloci e oscillazioni più ampie: l'errore per step cresce \\\addlinespace
+\textbf{1.} Sharp cutoff & Timestep valido solo a \qty{30}{K} & Da \qty{300}{K} in su le coppie attraversano $r_c$, e ogni volta l'energia salta di \qty{0,054}{eV} \\\addlinespace
+\textbf{1.} Traiettorie & A \qty{2500}{K} il vertice si allontana fino a \qty{3,5}{\angstrom}, il centro fino a \qty{0,4}{\angstrom} & Il vertice ha 3 primi vicini, il centro 12 \\\addlinespace
+\textbf{2.} Cluster, $\avg{T}/(\Tini/2)$ & 1,005 a \qty{30}{K}; massimo 1,034 a \qty{500}{K}; 0,859 a \qty{2500}{K} & La regola $\avg{T}=\Tini/2$ richiede partenza dal minimo, regime armonico ed equilibrio \\\addlinespace
+\textbf{3.} Bulk, $\avg{T}/(\Tini/2)$ & Tra 1,00 e 1,04 fino a \qty{2500}{K} & Senza superficie nessun atomo lascia il sito \\\addlinespace
+\textbf{3.} Bulk, $\avg{u^2}$ & Da \qty{0,0005}{\angstrom\squared} (\qty{15}{K}) a \qty{0,030}{\angstrom\squared} (\qty{1279}{K}), quasi lineare & Vibrazioni di un solido, senza diffusione \\\addlinespace
+\textbf{4.} Adatom a \qty{800}{K}, \qty{250}{ps} & 3 hop su (100), 101 su (111); in media su 4 seed 7,8 e 108,8 & La barriera è \qty{0,42}{eV} su (100) e \qty{0,22}{eV} su (111) \\
+\bottomrule
+\end{tabularx}
+\caption{Risultati principali dei quattro punti.}\label{tab:sintesi}
+\end{table}
+
+\noindent Tre idee collegano i quattro punti.
+\begin{enumerate}
+  \item \textbf{Il modello viene prima dell'integratore.} Se il potenziale ha un salto, accorciare il timestep non serve.
+  \item \textbf{La temperatura finale dipende da come si parte.} In una simulazione a energia costante si sceglie $\Tini$,
+    non $\avg{T}$.
+  \item \textbf{La superficie cede per prima.} Gli atomi con meno vicini si muovono di più: vale per il vertice, per il
+    cluster ad alta temperatura e per l'adatom.
+\end{enumerate}
+
+\clearpage
+\section{La consegna}
+\fonte{Fonte: \emph{Exercise 1: MD simulations of LJ-Ag}~\cite{consegna}, tradotta.}
+
+\textbf{Per tutte le simulazioni.} Le interazioni tra atomi di Ag sono descritte dal potenziale di Lennard-Jones (LJ) con
+$\varepsilon=\qty{0,345}{eV}$ e $\sigma=\qty{2,644}{\angstrom}$, cutoff radius $r_c=\qty{4,5}{\angstrom}$ e polynomial junction di grado 7 per $r_p<r<r_c$, con $r_p=\qty{4,2}{\angstrom}$. I coefficienti A, B, \dots, H sono quelli del file
+\texttt{poly7.py} (appendice~\ref{sec:codici}). Il thermalization time è $t_{th}=\qty{3}{ps}$. Salvo diversa indicazione la cella ha 256 atomi
+(\texttt{fcc100a256.txt}).
+
+\begin{enumerate}[itemsep=4pt]
+  \item \textbf{Timestep.} Trovare il timestep più grande che dà $\dErel<10^{-5}$ per $\Tini=30$, 300, 1200 e
+    \qty{2500}{K}, nell'intervallo \qtyrange{1}{25}{fs} e con almeno 8000 step per prova. Verificare se alle stesse
+    temperature esisterebbe un timestep valido con lo sharp cutoff. Visualizzare e confrontare le traiettorie di un atomo al
+    centro del cluster e di uno a un vertice del cubo, alla temperatura più bassa e alla più alta.
+\end{enumerate}
+\noindent\emph{Per i punti seguenti:} usare i timestep ottimali del punto 1 e partire da una configurazione di minima energia,
+trovata con la \emph{steepest descent} ($C=0{,}005$~Å²/eV; arresto quando la forza massima scende sotto
+\qty{0,001}{eV/\angstrom}).
+\begin{enumerate}[itemsep=4pt,start=2]
+  \item \textbf{Temperatura media nel cluster.} Simulazioni di \qty{50}{ps} per $\Tini$ tra 30 e \qty{2500}{K}; grafico di
+    $\avg{T}$ in funzione di $\Tini$. Confrontare con i risultati del punto 1, verificare quando
+    vale $\avg{T}=\Tini/2$ e spiegare perché non vale per ogni $\Tini$.
+  \item \textbf{Bulk crystal.} Cristallo infinito con periodic boundary conditions, $L_x=L_y=L_z=\qty{16,6416}{\angstrom}$.
+    Ripetere l'analisi del punto 2 e confrontare. Per le stesse simulazioni calcolare il quadrato dell'ampiezza di
+    vibrazione, $\avg{u^2}=\avg{|\vec r(t)-\vec r(0)|^2}_{N,t}$, e rappresentarlo in funzione di $\avg{T}$.
+  \item \textbf{Superficie con adatom.} Slab con superfici libere lungo $z$ e un adatom al centro della superficie
+    superiore, \qty{2,4}{\angstrom} sopra la $z$ massima degli atomi. Simulazione di almeno \qty{250}{ps} dalla configurazione
+    minimizzata, con $\Tini$ scelta per avere $T=800\pm\qty{30}{K}$ e un timestep adeguato. Tracciare la traiettoria
+    dell'adatom. Ripetere con la cella (111) (\texttt{fcc111a336+1.txt}, $L_x=L_y=\qty{20,3817}{\angstrom}$) e confrontare.
+\end{enumerate}
+
+\section{Il modello e il metodo}
+
+\subsection{Il potenziale}
+
+Il potenziale LJ descrive l'energia di una coppia di atomi a distanza $r$. Qui è definito a tratti:
+\begin{equation}
+\phi(r)=\begin{cases}
+4\varepsilon\left[(\sigma/r)^{12}-(\sigma/r)^{6}\right] & r\le r_p\\[2pt]
+P_7(r)=A+Br+\dots+Hr^7 & r_p<r<r_c\\[2pt]
+0 & r\ge r_c
+\end{cases}
+\label{eq:phi}
+\end{equation}
+
+Il \textbf{cutoff radius} $r_c$ è la distanza oltre la quale due atomi non interagiscono. Con $r_c=\qty{4,5}{\angstrom}$
+\sott{si tengono i primi vicini (\qty{2,94}{\angstrom}) e i secondi (\qty{4,16}{\angstrom}), non i terzi
+(\qty{5,09}{\angstrom})}.
+
+\fig{01_potenziale}{A sinistra, il potenziale con la junction; le linee verticali indicano primi, secondi e terzi vicini nel
+reticolo. A destra, la zona della junction (in azzurro). I secondi vicini, linea tratteggiata, stanno appena \qty{0,04}{\angstrom}
+sotto $r_p$.}
+
+\subsection{La logica del cutoff, passo per passo}
+
+\begin{enumerate}[itemsep=3pt]
+  \item \textbf{Perché tagliare.} LJ non si annulla mai, ma decade come $r^{-6}$. Senza cutoff ogni atomo interagirebbe con tutti
+    gli altri, e con le periodic boundary conditions con infinite immagini.
+  \item \textbf{Perché proprio \qty{4,5}{\angstrom}.} Conviene tagliare dove non ci sono atomi. \qty{4,5}{\angstrom} cade nel vuoto tra secondi
+    vicini (\qty{4,16}{\angstrom}) e terzi (\qty{5,09}{\angstrom}): nel reticolo fermo nessuna coppia è vicina a $r_c$. È una scelta del
+    modello, e ha un prezzo: un legame tra terzi vicini vale ancora \qty{-0,026}{eV}, contro \qty{-0,344}{eV} dei primi.
+  \item \textbf{Perché c'è un salto.} In $r_c$ il potenziale LJ non è zero: vale \qty{-0,054}{eV}. Lo \textbf{sharp cutoff} lo porta a zero
+    di colpo. Una coppia che si allontana oltre $r_c$ guadagna quindi \qty{0,054}{eV} di energia potenziale, ma nessuna forza la frena:
+    l'energia cinetica non cala e l'energia totale non si conserva~\cite[slide 24]{cms6}.
+  \item \textbf{Perché la junction.} Il polinomio $P_7$ sostituisce LJ negli ultimi \qty{0,3}{\angstrom} e scende a zero con continuità,
+    insieme alle sue prime tre derivate. Ora c'è una forza che frena la coppia: l'energia potenziale guadagnata è tolta a quella
+    cinetica, e il totale si conserva.
+  \item \textbf{Perché $r_p=\qty{4,2}{\angstrom}$.} È appena oltre i secondi vicini, che nel reticolo fermo sentono ancora LJ puro. Ma basta
+    che si allontanino di \qty{0,04}{\angstrom} per entrare nella junction, che è molto ripida. Per questo il $P_7$ altera un po' le
+    vibrazioni: è l'effetto discusso nel punto 2.
+\end{enumerate}
+
+\subsection{La dinamica e le medie}
+
+\begin{boxdefinizione}{I termini usati}
+\begin{itemize}[leftmargin=1.1em,itemsep=2pt]
+  \item \textbf{NVE}: numero di atomi, volume ed energia totale costanti. È l'insieme statistico di un sistema isolato.
+  \item \textbf{\emph{Velocity Verlet}}: l'integratore delle equazioni di Newton. A ogni step $\Delta t$ aggiorna posizioni e
+    velocità; l'errore sull'energia cresce come $\Delta t^2$.
+  \item \textbf{Temperatura istantanea}: $T(t)=2K(t)/(3N\kB)$, con $K$ energia cinetica. $\avg{T}$ è la sua media nel tempo
+    dopo $t_{th}$.
+  \item \textbf{$\Tini$}: la temperatura delle velocità iniziali.
+  \item \textbf{$\delta E$}: deviazione standard dell'energia totale dopo $t_{th}$. In NVE dovrebbe essere zero, quindi misura
+    l'errore numerico.
+  \item \textbf{Seed}: il numero da cui parte il generatore di numeri casuali che estrae le velocità iniziali. Stesso seed, stesse
+    velocità, stessa traiettoria.
+\end{itemize}
+\end{boxdefinizione}
+
+\paragraph{Il seed c'entra con il Monte Carlo?} Solo in parte: entrambi usano numeri casuali, ma in momenti diversi.
+\begin{itemize}
+  \item Nella \textbf{dinamica molecolare} il caso entra una volta sola, all'inizio, nelle velocità. Poi le equazioni di Newton sono
+    deterministiche.
+  \item Nel \textbf{Monte Carlo} i numeri casuali servono a ogni step, per proporre e accettare le mosse.
+\end{itemize}
+Non dipende nemmeno dalla minimizzazione. La minimizzazione fissa le \emph{posizioni} iniziali, il seed le \emph{velocità}: serve sia nel
+punto 1, dove non si minimizza, sia nei punti 2--4. Cambiando seed restano uguali $\Tini$ e l'energia totale, cambia come l'energia
+cinetica è distribuita tra gli atomi. Se il risultato non cambia con il seed, non dipende da quella particolare partenza.
+
+Le velocità iniziali hanno quantità di moto totale nulla. Nel cluster si toglie anche il momento angolare: si conserverebbe, e
+il cluster ruoterebbe rigidamente per tutta la simulazione. 
+
+\paragraph{Come sono controllate le forze.} Le stesse formule sono scritte due volte~\cite{notebook,note}:
+\begin{itemize}
+  \item una versione \textbf{in chiaro}, in Python, che segue le slide riga per riga: è facile da leggere e da controllare, ma lenta;
+  \item una versione \textbf{compilata} con Numba, cioè tradotta in codice macchina: è circa 10 volte più veloce, e serve per le
+    simulazioni lunghe.
+\end{itemize}
+Sulla stessa configurazione danno le stesse forze entro \qty{e-13}{eV/\angstrom}, cioè a meno degli arrotondamenti. La versione veloce
+calcola quindi la stessa fisica di quella leggibile.
+
+\section{Punto 1: timestep e potenziale}
+
+\subsection{Domanda fisica}
+Quanto può essere lungo il timestep senza rovinare la conservazione dell'energia? E quanto dipende la risposta da
+come si taglia il potenziale?
+
+\subsection{Metodo e parametri}
+
+\begin{table}[H]\centering
+\begin{tabularx}{\linewidth}{@{}P{4.2cm}L@{}}
+\toprule
+Sistema & Cluster isolato di 256 atomi, dal reticolo del file (non minimizzato) \\
+$\Tini$ & 30, 300, 1200 e \qty{2500}{K} \\
+$\Delta t$ provati & 14 valori: 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 18, 20 e \qty{25}{fs} \\
+Durata & 8000 step per prova: da \qty{8}{ps} (a \qty{1}{fs}) a \qty{200}{ps} (a \qty{25}{fs}) \\
+Criterio & $\dErel<10^{-5}$ dopo $t_{th}=\qty{3}{ps}$, rispettato con \textbf{tutti e 4} i seed \\
+\bottomrule
+\end{tabularx}
+\captionslide{Parametri del punto 1. I 4 seed sono una scelta in più rispetto alla consegna: vicino alla soglia una sola
+traiettoria può decidere in un senso o nell'altro.}
+\end{table}
+
+\subsection{Grafici e lettura dei risultati}
+
+\figslide{02_passo}{Fluttuazione relativa dell'energia in funzione del timestep. I timestep validi stanno nella fascia grigia, sotto la
+soglia. \sott{Con il $P_7$ le curve scendono accorciando il timestep; con lo sharp cutoff, da \qty{300}{K} in su, restano piatte sopra la
+soglia.} I punti mancanti sono simulazioni divergenti con almeno un seed.}
+
+\begin{table}[H]\centering
+\begin{tabular}{@{}rcccc@{}}
+\toprule
+& \multicolumn{2}{c}{Junction $P_7$} & \multicolumn{2}{c}{Sharp cutoff, a \qty{1}{fs}} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+$\Tini$ [K] & timestep ottimale & $\dErel$ & $\dErel$ & attraversamenti di $r_c$ \\
+\midrule
+30 & \textbf{\qty{20}{fs}} & \num{6,2e-6} & \num{1,6e-8} & 0 \\
+300 & \textbf{\qty{8}{fs}} & \num{8,8e-6} & \num{6,2e-5} & 50 \\
+1200 & \textbf{\qty{3}{fs}} & \num{5,5e-6} & \num{8,6e-4} & 5135 \\
+2500 & \textbf{\qty{2}{fs}} & \num{5,3e-6} & \num{2,7e-3} & 14268 \\
+\bottomrule
+\end{tabular}
+\caption{Timestep ottimale e controllo con lo sharp cutoff ($\dErel$ del seed peggiore). Gli attraversamenti sono contati in
+\qty{8}{ps}, con il primo seed.}\label{tab:timestep}
+\end{table}
+
+\osservazione \sott{Con il $P_7$ il timestep ottimale scende da 20 a \qty{2}{fs} al crescere di $\Tini$} (tab.~\ref{tab:timestep}). Il timestep
+successivo fallisce con tutti i seed, tranne a \qty{1200}{K}: lì \qty{4}{fs} passa con 3 seed su 4. Con lo sharp cutoff un timestep
+valido esiste solo a \qty{30}{K}, fino a \qty{20}{fs}: il perché è nel paragrafo~\ref{sec:p1-int}.
+
+\figslide{03_traiettorie}{A sinistra, i due atomi scelti nel cluster (immagine OVITO): il centro in arancione e il vertice in viola, con i
+primi vicini in tinta più chiara. L'angolo davanti è tolto per mostrare il centro, quindi si vedono solo alcuni dei suoi 12 vicini. A destra, lo
+spostamento dalla posizione iniziale (croce), proiettato sul piano $xy$, in 8000 step:
+\qty{160}{ps} a \qty{30}{K} e \qty{16}{ps} a \qty{2500}{K}. La scala è la stessa nei due pannelli di una riga, ma cambia tra le
+righe. L'rms è lo scarto quadratico medio attorno alla posizione media, dopo $t_{th}$.}
+
+\osservazione A \qty{30}{K} entrambi gli atomi oscillano attorno al sito, il vertice 3 volte di più (0,072 contro
+\qty{0,024}{\angstrom}). A \qty{2500}{K} il centro vibra ancora attorno al sito, e se ne allontana al massimo di
+\qty{0,43}{\angstrom}. Il vertice arriva a \qty{3,51}{\angstrom}, più della distanza tra primi vicini, e il suo rms è circa 9
+volte quello del centro.
+
+\subsection{Interpretazione teorica}\label{sec:p1-int}
+
+\interpretazione \textbf{Timestep e temperatura.} \sott{Ad alta temperatura gli atomi percorrono più strada in uno step e arrivano più
+vicini gli uni agli altri, dove il potenziale è ripido.} L'errore per step cresce. Finché la simulazione è stabile, \sott{l'errore va
+come $\Delta t^2$}: in scala logaritmica si vedono rette quasi parallele.
+
+\interpretazione \textbf{Sharp cutoff.} Ogni coppia che attraversa $r_c$ cambia l'energia di \qty{0,054}{eV}. \sott{Quante lo fanno
+dipende dalla temperatura}, non dal timestep. Per questo la curva è piatta.
+
+\interpretazione \textbf{Perché lo sharp cutoff funziona proprio a \qty{30}{K}.} Il problema nasce solo se una coppia arriva a $r_c$. Le prime
+a poterci arrivare sono le coppie di secondi vicini, che devono allungarsi di \qty{0,34}{\angstrom}. La figura~\ref{fig:02b_second_neighbors}
+mostra quanto oscilla la loro distanza.
+\begin{itemize}
+  \item \textbf{A \qty{30}{K}} oscilla di \qty{0,03}{\angstrom} (deviazione standard) e non supera mai \qty{4,32}{\angstrom}. Nessuna coppia arriva a
+    $r_c$: il salto c'è, ma nessuno lo incontra. Resta solo l'errore dell'integratore, che scende accorciando il timestep.
+  \item \textbf{A \qty{300}{K}} oscilla di \qty{0,08}{\angstrom} e arriva fino a \qty{4,69}{\angstrom}. Gli eventi sono rari, 50 in \qty{8}{ps}, ma ognuno
+    cambia l'energia di \qty{0,054}{eV}: bastano a superare la soglia, che qui vale circa \qty{0,004}{eV}.
+\end{itemize}
+
+\fig[0.78\linewidth]{02b_second_neighbors}{Distanza tra gli atomi che nel reticolo sono secondi vicini, con lo sharp cutoff (\qty{1}{fs},
+8000 step). La scala verticale è logaritmica. Salendo in temperatura la distribuzione si allarga e la sua coda supera $r_c$.}
+
+
+\interpretazione \textbf{Centro e vertice.} Il vertice ha 3 primi vicini invece di 12. \sott{È tenuto da meno legami, quindi a parità
+di temperatura si sposta di più}, \sott{e ad alta temperatura lascia il sito.}
+
+\conclusione \chiave{La junction è indispensabile da \qty{300}{K} in su. A $\avg{T}\approx\qty{1080}{K}$ l'interno del cluster è ancora
+solido, mentre gli atomi meno legati della superficie sono mobili.}
+
+\subsection{Domande teoriche}
+
+\domanda{Che cosa significa usare uno sharp cutoff, e che effetto ha sul potenziale?}{Si annulla $\phi$ oltre $r_c$ senza
+raccordarla. Il minimo del potenziale di coppia non cambia, perché sta a \qty{2,97}{\angstrom}, lontano da $r_c$. Cambia il bordo:
+energia discontinua e forza impulsiva. A \qty{30}{K} nessuna coppia arriva a $r_c$ e l'effetto non si vede. A \qty{300}{K}
+bastano 50 attraversamenti in \qty{8}{ps} per superare la soglia.}
+
+\domanda{Il criterio su $\delta E$ garantisce che il risultato sia accurato?}{Non del tutto. $\delta E$ misura le fluttuazioni
+attorno alla media, non uno spostamento della media. A \qty{30}{K} con \qty{20}{fs} il criterio è rispettato, ma l'energia media
+supera quella iniziale del 4\% dell'energia cinetica iniziale. L'effetto su $\avg{T}$ è piccolo: \qty{18,19}{K} contro
+\qty{18,42}{K} con \qty{2}{fs}.}
+
+\subsection{Risposta breve per l'orale}
+\begin{boxrisultato}{Punto 1 in breve}
+Con la junction $P_7$ il timestep ottimale è 20, 8, 3 e \qty{2}{fs} a 30, 300, 1200 e \qty{2500}{K}. Con lo sharp cutoff un timestep
+valido c'è solo a \qty{30}{K}: più in alto le coppie attraversano $r_c$ e l'energia salta, qualunque sia il timestep. Le traiettorie
+mostrano che il vertice, con 3 vicini, si muove molto più del centro e a \qty{2500}{K} lascia il suo sito.
+\end{boxrisultato}
+
+\section{Punto 2: temperatura media nel cluster}
+
+\subsection{Domanda fisica}
+Si assegna $\Tini$ e si lascia evolvere il sistema a energia costante. A quale temperatura media arriva, e quando questa è la
+metà di $\Tini$?
+
+\subsection{Metodo e parametri}
+
+\begin{table}[H]\centering
+\begin{tabularx}{\linewidth}{@{}P{4.2cm}L@{}}
+\toprule
+Punto di partenza & Minimo trovato con la \emph{steepest descent}: $C=0{,}005$~Å²/eV, arresto a $\max|\mathbf F|<\qty{0,001}{eV/\angstrom}$ \\
+$\Tini$ & 12 valori: 30, 100, 200, 300, 500, 700, 900, 1200, 1500, 1800, 2100 e \qty{2500}{K} \\
+Durata & \qty{50}{ps}, medie dopo \qty{3}{ps}, 3 seed per temperatura \\
+Timestep & Quello della prima temperatura del punto 1 non inferiore a $\Tini$ (per esempio \qty{700}{K} usa \qty{3}{fs}) \\
+\bottomrule
+\end{tabularx}
+\caption{Parametri del punto 2. La regola sul timestep è prudente, perché il timestep valido scende con la temperatura. In tutte le
+simulazioni $\dErel<10^{-5}$.}
+\end{table}
+
+La \emph{steepest descent} sposta ogni atomo lungo la forza che sente, finché le forze sono trascurabili~\cite[slide 37--38]{cms6}:
+\begin{equation*}
+\text{ripeti}\quad \mathbf r_k\leftarrow\mathbf r_k+C\,\mathbf F_k\quad\text{finché}\quad\max_k|\mathbf F_k|<\qty{0,001}{eV/\angstrom}.
+\end{equation*}
+
+\subsection{Grafici e lettura dei risultati}
+
+\fig[0.95\linewidth]{04_steepest_descent}{Minimizzazione del cluster: energia rispetto al valore finale (a sinistra) e forza
+massima (a destra). La discesa converge in 598 iterazioni.}
+
+\osservazione L'energia scende a ogni iterazione, in tutto di \qty{0,22}{eV} (da $-453{,}45$ a \qty{-453,67}{eV}). Gli atomi ai vertici
+si spostano di più, \qty{0,05}{\angstrom}.
+
+\fig{05_temperatura_cluster}{Temperatura media in funzione di $\Tini$ (a sinistra) e rapporto con $\Tini/2$ (a destra). I cerchi
+vuoti sono le simulazioni del punto 1, che partono dal reticolo non minimizzato. Le barre d'errore (3 seed) sono quasi sempre più
+piccole dei simboli.}
+
+\begin{table}[H]\centering
+\footnotesize\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lrrrrrrrrrrrr@{}}
+\toprule
+$\Tini$ [K] & 30 & 100 & 200 & 300 & 500 & 700 & 900 & 1200 & 1500 & 1800 & 2100 & 2500 \\
+\midrule
+$\avg{T}$ [K] & 15,1 & 50,8 & 102,6 & 154,8 & 258,4 & 358,6 & 454,8 & 590,8 & 716,2 & 838,3 & 944,6 & 1073,9 \\
+$\avg{T}/(\Tini/2)$ & 1,005 & 1,015 & 1,026 & 1,032 & 1,034 & 1,024 & 1,011 & 0,985 & 0,955 & 0,931 & 0,900 & 0,859 \\
+atomi fuori sito & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 1 & 5 & 5 & 15 & 33 \\
+\bottomrule
+\end{tabular}
+\caption{Cluster, media su 3 seed. «Fuori sito»: atomi che a fine simulazione distano dal sito più di metà della distanza tra
+primi vicini.}\label{tab:p2}
+\end{table}
+
+\osservazione Il rapporto è quasi 1 a \qty{30}{K}, supera 1 di qualche percento tra 100 e \qty{900}{K} e poi scende fino a 0,859.
+Il calo va di pari passo con gli atomi fuori sito (tab.~\ref{tab:p2}).
+
+\osservazione \textbf{Confronto con il punto 1.} Partendo dal reticolo non minimizzato $\avg{T}$ è più alta di circa
+\qtyrange{2}{4}{K} a tutte e quattro le temperature. A \qty{30}{K} il rapporto passa da 1,005 a 1,212; a \qty{2500}{K} la differenza
+non si vede (0,859 e 0,862).
+
+\subsection{Interpretazione teorica}
+
+\interpretazione \textbf{Da dove viene la regola.} Se si parte dal minimo, l'energia in eccesso è tutta cinetica,
+$K_0=\tfrac32N\kB\Tini$. L'energia si conserva, e per oscillazioni armoniche si divide in media a metà tra cinetica e potenziale
+(\textbf{equipartizione}):
+\begin{equation}
+K_0=\avg{K}+\avg{V-V_{\min}},\qquad \avg{K}=\avg{V-V_{\min}}\quad\Rightarrow\quad\avg{T}=\frac{\Tini}{2}.
+\label{eq:mezzi}
+\end{equation}
+Servono quindi tre condizioni insieme: \textbf{(1)}~partenza da un minimo, \textbf{(2)}~regime armonico, \textbf{(3)}~media
+all'equilibrio, dopo $t_{th}$~\cite{teoria}.
+
+\interpretazione \textbf{Condizione 1, violata nel punto 1.} Il reticolo del file ha un'energia in più, $\Delta U=\qty{0,22}{eV}$.
+Anche questa si divide a metà:
+\begin{equation}
+\avg{T}=\frac{\Tini}{2}+\frac{\Delta U}{3N\kB},\qquad \frac{\Delta U}{3N\kB}=\qty{3,3}{K}.
+\end{equation}
+La previsione coincide con la misura entro \qty{1}{K}. L'aumento assoluto è sempre lo stesso, quindi pesa solo a bassa temperatura.
+
+\interpretazione \textbf{Condizione 2, violata salendo in temperatura.} La figura~\ref{fig:06_meccanismi} separa tre effetti.
+
+\fig[0.78\linewidth]{06_meccanismi}{Lo stesso rapporto in funzione di $\avg{T}$ per tre sistemi. Il confronto tra le due curve
+del cluster isola l'effetto della junction; quello tra le due curve con il $P_7$ isola l'effetto della superficie. Per LJ con
+$r_c=\qty{8}{\angstrom}$ (2 seed, \qty{20}{ps}) sono esclusi i due run a \qty{2500}{K}, in cui il cluster ha cambiato forma.}
+
+\begin{itemize}[itemsep=3pt]
+  \item \textbf{Junction $P_7$: rapporto sopra 1.} È un effetto del modello. Tra 4,2 e \qty{4,5}{\angstrom} il $P_7$ è molto curvo, e i
+    secondi vicini ci entrano con una piccola oscillazione. Trovano una molla più rigida, l'energia potenziale resta più bassa e
+    $\avg{T}$ sale. Controllo a \qty{500}{K}: 1,034 con il $P_7$, 0,977 con lo sharp cutoff, 0,982 con LJ a
+    $r_c=\qty{8}{\angstrom}$.
+  \item \textbf{Anarmonicità di LJ: rapporto sotto 1.} Un legame LJ si allunga più facilmente di quanto si comprima. Il potenziale
+    prende più di metà dell'energia e il rapporto scende in modo quasi lineare con $\avg{T}$.
+  \item \textbf{Atomi fuori sito: rapporto ancora più basso.} Da \qty{1200}{K} alcuni atomi di superficie lasciano il sito e il
+    sistema non oscilla più attorno al minimo di partenza. I difetti trattengono energia potenziale: a \qty{2500}{K} circa
+    \qty{1}{eV}, su un eccesso totale di circa \qty{11,5}{eV} rispetto al caso armonico. Il resto è anarmonicità, soprattutto degli
+    atomi di superficie.
+\end{itemize}
+
+\conclusione $\avg{T}=\Tini/2$ è una proprietà degli oscillatori armonici, non della dinamica molecolare in generale. Nel cluster
+vale entro l'1\% solo a \qty{30}{K}. A 900 e \qty{1200}{K} il rapporto torna vicino a 1 (1,011 e 0,985), ma perché gli effetti si
+compensano.
+
+\subsection{Domande teoriche}
+
+\domanda{Perché si scartano i primi \qty{3}{ps}?}{All'inizio $T=\Tini$, il doppio del valore finale. $T(t)$ scende a $\Tini/2$ in
+\qtyrange{26}{40}{fs} e poi oscilla. Includere questi istanti sposterebbe la media verso l'alto.}
+
+\domanda{All'equilibrio $T(t)$ fluttua ancora. È un errore numerico?}{No, è un effetto della taglia finita e non diminuisce con il
+timestep~\cite[slide 14]{cms6}. Per un solido armonico in NVE la teoria prevede $\delta T/\avg T=\sqrt{1/3N}=0{,}036$ con
+$N=256$~\cite{lebowitz}. Il notebook misura valori tra 0,036 e 0,044.}
+
+\subsection{Risposta breve per l'orale}
+\begin{boxrisultato}{Punto 2 in breve}
+$\avg{T}=\Tini/2$ è l'equipartizione tra energia cinetica e potenziale. Vale se si parte dal minimo, in regime armonico e
+all'equilibrio: nel cluster a \qty{30}{K} il rapporto è 1,005. Senza minimizzare diventa 1,21. Salendo in temperatura la junction
+$P_7$ lo porta fino a 1,034, poi l'anarmonicità e gli atomi di superficie che lasciano il sito lo abbassano fino a 0,86.
+\end{boxrisultato}
+
+\section{Punto 3: bulk crystal}
+
+\subsection{Domanda fisica}
+Che cosa cambia se si toglie la superficie? E quanto vibrano gli atomi di un cristallo in funzione della temperatura?
+
+\subsection{Metodo e parametri}
+
+Le \textbf{periodic boundary conditions} (PBC) ripetono la cella in tutte le direzioni: ogni atomo interagisce con l'immagine
+più vicina degli altri e non ci sono superfici.
+
+\begin{table}[H]\centering
+\begin{tabularx}{\linewidth}{@{}P{4.2cm}L@{}}
+\toprule
+Cella & Gli stessi 256 atomi, PBC in $x$, $y$ e $z$, $L_x=L_y=L_z=\qty{16,6416}{\angstrom}$ (4 celle fcc, maggiore di $2r_c$) \\
+Minimizzazione & 0 iterazioni: per simmetria le forze sono già nulle (\qty{2e-14}{eV/\angstrom}) \\
+$\Tini$, durata, seed, timestep & Come nel punto 2 \\
+\bottomrule
+\end{tabularx}
+\caption{Parametri del punto 3.}
+\end{table}
+
+\begin{boxdefinizione}{Come si calcola $\avg{u^2}$}
+\begin{equation*}
+\avg{u^2}=\frac1{N_t}\sum_{t>t_{th}}\;\frac1N\sum_{i=1}^{N}\left|\vec r_i(t)-\vec r_i(0)\right|^2
+\end{equation*}
+\begin{itemize}[leftmargin=1.1em]
+  \item \textbf{Configurazione di riferimento:} $\vec r_i(0)$ è la posizione di equilibrio, perché si parte dal minimo.
+  \item \textbf{Media sugli atomi:} su tutti gli $N=256$, a ogni istante salvato.
+  \item \textbf{Media temporale:} sugli $N_t$ istanti dopo $t_{th}$, uno ogni \qty{25}{fs} circa.
+  \item Si sommano le tre componenti $x$, $y$ e $z$. Le coordinate non vengono riportate dentro la cella: un atomo che attraversa
+    il bordo non deve sembrare spostato di $L$.
+\end{itemize}
+\end{boxdefinizione}
+
+\subsection{Grafici e lettura dei risultati}
+
+\fig{07_bulk_e_cluster}{Bulk e cluster a confronto. Le due curve sono vicine fino a \qty{500}{K}, poi si separano: il cluster scende
+sotto $\Tini/2$, il bulk resta appena sopra.}
+
+\begin{table}[H]\centering
+\footnotesize\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lrrrrrrrrrrrr@{}}
+\toprule
+$\Tini$ [K] & 30 & 100 & 200 & 300 & 500 & 700 & 900 & 1200 & 1500 & 1800 & 2100 & 2500 \\
+\midrule
+$\avg{T}$ [K] & 15,0 & 50,3 & 101,7 & 153,7 & 258,4 & 363,3 & 467,5 & 622,3 & 775,7 & 927,3 & 1078,3 & 1278,6 \\
+$\avg{T}/(\Tini/2)$ & 1,002 & 1,007 & 1,017 & 1,025 & 1,034 & 1,038 & 1,039 & 1,037 & 1,034 & 1,030 & 1,027 & 1,023 \\
+$\avg{u^2}$ [$10^{-2}$ Å²] & 0,05 & 0,15 & 0,28 & 0,41 & 0,65 & 0,88 & 1,11 & 1,45 & 1,81 & 2,16 & 2,54 & 3,02 \\
+\bottomrule
+\end{tabular}
+\caption{Bulk periodico, media su 3 seed. In nessuna simulazione un atomo lascia il sito.}\label{tab:p3}
+\end{table}
+
+\fig{08_ampiezza}{A sinistra, $\avg{u^2}$ nel bulk e il limite armonico calcolato dai modi normali (nessun parametro adattato). A
+destra, il loro rapporto. Il primo punto, a \qty{15}{K}, è alto del 10\% per colpa del timestep di \qty{20}{fs}: con \qty{2}{fs} torna
+vicino a 1.}
+
+\osservazione \textbf{Temperatura.} Nel bulk il rapporto sale da 1,002 a un massimo di 1,039 (\qty{900}{K}) e a \qty{2500}{K} vale ancora
+1,023, contro 0,859 del cluster.
+
+\osservazione \textbf{Ampiezza.} $\avg{u^2}$ cresce in modo quasi lineare con $\avg{T}$. A \qty{1279}{K} l'ampiezza tipica
+$\sqrt{\avg{u^2}}$ è \qty{0,17}{\angstrom}, il 5,9\% della distanza tra primi vicini. Il valore è lo stesso nella prima e nella
+seconda metà di ogni simulazione, entro circa il 2\%.
+
+\subsection{Interpretazione teorica}
+
+\interpretazione \textbf{Il calo nel cluster viene dalla superficie.} Atomi, potenziale e temperature iniziali sono gli stessi; cambia
+solo la superficie. Nel bulk ogni atomo ha 12 primi vicini e nessuno lascia il sito. L'effetto del $P_7$ invece resta, perché dipende
+dalle coppie di secondi vicini.
+
+\interpretazione \textbf{Perché $\avg{u^2}$ è quasi lineare.} In un solido armonico classico ogni modo normale di frequenza $\omega_k$
+ha ampiezza proporzionale a $T$:
+\begin{equation}
+\avg{u^2}_{arm}=\frac{\kB T}{N m}\sum_k\frac{1}{\omega_k^2}=\qty{2,92e-5}{\angstrom\squared/K}\;T.
+\end{equation}
+A \qty{50}{K} i dati coincidono con questa previsione. Oltre circa \qty{400}{K} si fermano all'80\%: è di nuovo la junction, che
+irrigidisce i legami tra secondi vicini.
+
+\interpretazione \textbf{Niente diffusione.} Se il cristallo fondesse, gli atomi si allontanerebbero dal sito e $\avg{u^2}$ crescerebbe
+nel tempo. Non accade.
+
+\conclusione Nel bulk la regola $\avg{T}=\Tini/2$ vale entro il 4\% in tutto l'intervallo. Il cristallo resta solido e quasi armonico.
+
+\subsection{Domande teoriche}
+
+\domanda{Le periodic boundary conditions danno davvero un cristallo infinito?}{Solo in parte. Non ci sono superfici, ma le immagini si
+muovono tutte allo stesso modo e il volume è fisso, quindi manca la dilatazione termica~\cite[slide 58--62]{cms6}. Entrambe le cose
+possono ostacolare la fusione. In una prova fuori consegna, fino a $\avg{T}\approx\qty{3060}{K}$ per \qty{50}{ps}, il bulk non
+fonde: non è una previsione della temperatura di fusione.}
+
+\domanda{Il cluster a \qty{2500}{K} è fuso?}{No. A fine simulazione sono fuori sito 36--38 atomi, tutti di superficie, e nessuno dei 108
+interni (2 seed). La fusione si vede più in alto, a $\Tini=\qty{4000}{K}$, dove si muovono anche 75--103 interni. Che le particelle piccole
+fondano a temperature più basse del bulk è noto anche dagli esperimenti, per esempio sull'oro~\cite{buffat}.}
+
+\subsection{Risposta breve per l'orale}
+\begin{boxrisultato}{Punto 3 in breve}
+Senza superficie $\avg{T}$ resta tra $\Tini/2$ e il 4\% in più fino a \qty{2500}{K}: il crollo visto nel cluster è un effetto della
+superficie. $\avg{u^2}$ cresce quasi linearmente con $\avg{T}$, come in un solido armonico, fino a \qty{0,030}{\angstrom\squared}, cioè il 6\%
+della distanza tra primi vicini. Non cresce nel tempo, quindi gli atomi vibrano e non diffondono.
+\end{boxrisultato}
+
+\section{Punto 4: adatom su (100) e (111)}
+
+\subsection{Domanda fisica}
+Come si muove un atomo isolato sopra una superficie (\textbf{adatom}), e quanto conta l'orientazione del cristallo?
+
+\subsection{Metodo e parametri}
+
+\begin{table}[H]\centering
+\begin{tabularx}{\linewidth}{@{}P{4.6cm}LL@{}}
+\toprule
+& Slab (100) & Slab (111) \\
+\midrule
+Atomi & 256 + adatom, 8 piani da 32 & 336 + adatom, 6 piani da 56 \\
+Periodicità & in $x$ e $y$, $L=\qty{16,6416}{\angstrom}$ & in $x$ e $y$, $L=\qty{20,3817}{\angstrom}$ \\
+Adatom, altezza iniziale & \qty{2,40}{\angstrom}, al centro della cella & \qty{2,39}{\angstrom}, già nel file \\
+Adatom dopo la minimizzazione & hollow site a 4 vicini, \qty{2,09}{\angstrom} & hollow site a 3 vicini (\emph{hcp}), \qty{2,39}{\angstrom} \\
+$\Tini$ scelta & \qty{1593}{K} & \qty{1577}{K} \\
+$\avg{T}$ ottenuta & \qty{800,5}{K} & \qty{800,3}{K} \\
+Timestep, durata & \qty{2}{fs}, \qty{250}{ps} & \qty{2}{fs}, \qty{250}{ps} \\
+$\dErel$ & \num{3,2e-6} & \num{3,0e-6} \\
+\bottomrule
+\end{tabularx}
+\caption{Parametri del punto 4. $\Tini$ viene da tre prove da \qty{20}{ps} (1500, 1650 e \qty{1800}{K}) interpolate a \qty{800}{K}. Il
+timestep è quello ottimale a \qty{2500}{K}, la scelta prudente per $\Tini\approx\qty{1600}{K}$. I lati della slab (100) sono quelli del punto 3.}
+\end{table}
+
+\noindent Un \textbf{hop} è un cambio di hollow site. L'adatom è assegnato a un sito quando ne dista meno di \qty{0,7}{\angstrom} nel
+piano $xy$. I hop si contano dopo $t_{th}$, cioè in \qty{247}{ps}.
+
+\subsection{Grafici e lettura dei risultati}
+
+\fig{09_adatomo_xy}{Traiettoria dell'adatom vista dall'alto in \qty{250}{ps}; il colore indica il tempo. I cerchi grigi sono gli atomi
+del piano superiore nella configurazione minimizzata, ripetuti con le PBC. Le scale dei due pannelli sono diverse.}
+
+\fig[0.93\linewidth]{10_adatomo_distanza}{Distanza dell'adatom dal punto di partenza, nel piano $xy$. Su (100) la curva è a gradini:
+lunghe attese e pochi hop. Su (111) i hop sono molti e arrivano a raffiche, separate da pause. I primi \qty{3}{ps}, in grigio, sono esclusi dal conteggio.}
+
+\begin{table}[H]\centering
+\begin{tabular}{@{}lcc@{}}
+\toprule
+& (100) & (111) \\
+\midrule
+Hop nella simulazione mostrata & 3 & 101 \\
+Hop con 4 seed & 3, 13, 7, 8 & 101, 105, 98, 131 \\
+Media $\pm$ deviazione standard & $7{,}8\pm3{,}6$ & $108{,}8\pm13{,}1$ \\
+Attesa tra due hop & 15 e \qty{57}{ps} & media \qty{2,4}{ps}, massima \qty{16}{ps} \\
+Lunghezza dell'hop $\ell$ & \qty{2,94}{\angstrom} & \qty{1,70}{\angstrom} \\
+Barriera $E_b$ & \qty{0,421}{eV} & \qty{0,222}{eV} \\
+Hop previsti dall'eq.~\eqref{eq:tst} & 6 & 55 \\
+\bottomrule
+\end{tabular}
+\caption{Confronto tra le due superfici. Barriere e seed aggiuntivi sono conti in più rispetto alla consegna. Le attese sono
+ricavate qui dalla traiettoria mostrata; su (100) sono solo due.}\label{tab:p4}
+\end{table}
+
+\osservazione Su (100) l'adatom resta a lungo in un sito, poi salta in uno dei 4 vicini. Su (111) fa hop più corti e molto più
+frequenti, alternando siti \emph{fcc} e \emph{hcp}, che occupa per metà del tempo ciascuno. I hop su (111) non sono distribuiti in modo uniforme: metà delle attese dura
+meno di \qty{0,9}{ps}, un quarto meno di \qty{0,5}{ps}, la più lunga \qty{16}{ps}. In nessuno dei due casi scende nel piano
+superiore: la sua altezza minima è 1,65 e \qty{1,99}{\angstrom}.
+
+\subsection{Interpretazione teorica}\label{sec:p4-int}
+
+\interpretazione \textbf{Perché (111) è più veloce.} Per saltare, l'adatom passa su un bridge tra due atomi. Su (100) scende da 4 a 2
+vicini, su (111) da 3 a 2: perde meno legami e la barriera è circa la metà. Per un evento raro la frequenza dei hop è
+\begin{equation}
+\Gamma\approx z\,\nu\,e^{-E_b/\kB T},
+\label{eq:tst}
+\end{equation}
+con $z$ numero di siti vicini e $\nu$ frequenza di vibrazione laterale.
+
+\interpretazione \textbf{Dove la formula funziona.} Su (100) $E_b/\kB T\approx6$: l'hop è raro e la previsione (6) è compatibile con
+il conteggio ($7{,}8\pm3{,}6$). Su (111) $E_b/\kB T\approx3$: l'hop non è più raro e la formula prevede circa la metà dei hop. Le raffiche suggeriscono una ragione: superata una
+barriera così bassa, l'adatom può conservare abbastanza energia per superarne subito un'altra. La formula invece conta i hop come
+eventi indipendenti.
+
+\interpretazione \textbf{Siti \emph{fcc} e \emph{hcp}.} Li distingue un atomo del secondo piano, che è oltre $r_c$. In questo modello
+hanno quindi la stessa energia, entro \qty{e-3}{eV}. Non è un risultato sull'argento vero.
+
+\begin{boxapprofondimento}{Quanto è più veloce la diffusione?}
+Il coefficiente di diffusione si stima con $D\approx\Gamma\ell^2/4$, se i hop sono indipendenti. Con la sola simulazione mostrata
+$D$ è \num{2,6e-6} e \qty{2,9e-5}{cm\squared/s}, un rapporto di 11. Ma 3 hop sono troppo pochi. Con la media sui 4 seed si ottiene
+\num{6,8e-6} e \qty{3,2e-5}{cm\squared/s}: \textbf{la frequenza dei hop è circa 14 volte più alta, la diffusione circa 5 volte}, perché
+su (111) ogni hop è più corto. I valori medi sono ricavati qui dai conteggi del notebook.
+
+È una stima indicativa: su (100) i hop sono pochi, e su (111) arrivano a raffiche, quindi non sono indipendenti.
+\end{boxapprofondimento}
+
+\begin{boxattenzione}{Due limiti}
+\textbf{Il valore di $L_y$.} Con \qty{20,3817}{\angstrom} le file di atomi lungo $y$ non chiudono esattamente il periodo. Con il valore commensurato (\qty{20,5929}{\angstrom}) la barriera su (111) passa da 0,222 a \qty{0,214}{eV} e i
+hop medi da 108,8 a 106,5: il confronto non cambia.
+
+\textbf{Il potenziale.} Su Ag(100) i calcoli DFT danno una barriera di \qty{0,45}{eV} (GGA) o \qty{0,52}{eV} (LDA)~\cite{yu}, vicina
+a quella trovata qui. Su Ag(111) danno \qty{0,08}{eV}, e l'esperimento \qty{0,10}{eV}~\cite{ratsch}: LJ la sovrastima di oltre due
+volte. La gerarchia tra le superfici è giusta, i valori no.
+\end{boxattenzione}
+
+\conclusione A \qty{800}{K} l'adatom diffonde per hop su entrambe le superfici. Su (111), più compatta e più liscia, salta molto più
+spesso.
+
+\subsection{Domande teoriche}
+
+\domanda{Perché $\Tini\approx\qty{1600}{K}$ dà proprio \qty{800}{K}?}{Probabilmente per una compensazione. La slab sta tra
+cluster e bulk: ha due superfici, ma non spigoli né vertici. L'irrigidimento del $P_7$ alza il rapporto, la superficie lo abbassa, e i
+due effetti quasi si compensano (rapporto 1,005 su (100) e 1,015 su (111)). Per questo $\Tini$ è stata cercata con delle prove.}
+
+\domanda{E a temperatura ambiente?}{Con l'eq.~\eqref{eq:tst} a \qty{300}{K} l'adatom resterebbe su un sito circa \qty{1}{ns} su (111) e circa
+\qty{1}{\micro s} su (100). In \qty{250}{ps} non ci si aspettano hop su (100), e su (111) in media meno di uno. È una stima:
+nessuna simulazione è stata fatta a \qty{300}{K}.}
+
+\subsection{Risposta breve per l'orale}
+\begin{boxrisultato}{Punto 4 in breve}
+A \qty{800}{K}, in \qty{250}{ps}, l'adatom fa 3 hop su (100) e 101 su (111); in media su 4 seed circa 8 e 109. Su (100) salta tra hollow site a 4 vicini e la barriera è \qty{0,42}{eV}; su (111) parte da siti a 3 vicini e la barriera è \qty{0,22}{eV}. Meno legami da
+perdere, barriera più bassa, hop più frequenti.
+\end{boxrisultato}
+
+\section{Domande da orale}
+
+Le domande già discusse nei quattro punti non sono ripetute. Altre sono nella pagina del progetto dedicata all'orale~\cite{orale}.
+
+\Needspace{7\baselineskip}\subsection*{Modello e integratore}
+
+\domanda{Perché il polinomio è di grado 7?}{Le condizioni sono 8: $\phi$ e le sue prime tre derivate devono coincidere con LJ in $r_p$ e
+annullarsi in $r_c$. Servono 8 coefficienti, quindi grado 7.}
+
+\domanda{Che cosa limita il timestep massimo?}{Per un oscillatore Verlet è stabile se $\omega\Delta t<2$. Nel bulk la frequenza massima è
+\qty{7,79}{THz} (periodo \qty{128}{fs}), quindi il limite è circa \qty{41}{fs}. L'accuratezza richiesta impone un timestep molto più corto.}
+
+\domanda{Perché 4 seed per il timestep ottimale?}{Vicino alla soglia una sola traiettoria può ingannare. A \qty{1200}{K} un timestep di
+\qty{4}{fs} passa con 3 seed e fallisce con il quarto: \qty{3}{fs} è la scelta sicura.}
+
+\domanda{Lennard-Jones è adatto all'argento?}{Per studiare il metodo sì, per fare previsioni no. LJ è un potenziale a coppie, mentre nei
+metalli l'energia di un legame dipende da quanti vicini ha l'atomo. La barriera su (111) lo mostra.}
+
+\Needspace{7\baselineskip}\subsection*{Minimizzazione e temperatura}
+
+\domanda{La \emph{steepest descent} trova il minimo globale?}{No, solo il minimo locale del bacino di partenza, perché l'energia scende
+sempre. Il cubo infatti non è la forma più stabile: con LJ a $r_c=\qty{8}{\angstrom}$, a \qty{2500}{K}, il cluster finisce in minimi
+9--10~eV più profondi.}
+
+\domanda{Che cosa succede se $C$ è troppo grande o troppo piccolo?}{Troppo piccolo: servono molte iterazioni. Troppo grande: gli atomi
+scavalcano il minimo e la discesa può divergere. Per questo si controlla che l'energia scenda sempre.}
+
+\domanda{Come si ottiene una temperatura voluta in NVE?}{Si parte dal minimo con $\Tini\approx2T$, si misura $\avg{T}$ e si corregge
+$\Tini$. È quello che si fa nel punto 4. In alternativa si usa un termostato, cioè si passa all'insieme NVT.}
+
+\Needspace{7\baselineskip}\subsection*{Vibrazioni e diffusione}
+
+\domanda{Una simulazione classica a \qty{30}{K} è realistica?}{No. La frequenza massima del bulk, \qty{7,79}{THz}, corrisponde a
+$h\nu/\kB\approx\qty{374}{K}$. A temperature molto più basse le vibrazioni vere sono quantistiche. I risultati a \qty{30}{K} servono a
+verificare il limite armonico classico.}
+
+\domanda{Che differenza c'è tra $\avg{u^2}$ e lo mean-square displacement di un atomo che diffonde?}{In un solido $\avg{u^2}$ arriva a
+un valore costante, fissato dalla temperatura. Per un atomo che diffonde lo mean-square displacement cresce in proporzione al
+tempo, e la pendenza dà $D$.}
+
+\domanda{Perché il momento angolare si toglie nel cluster e non nel bulk?}{Nel cluster isolato si conserva. Senza toglierlo, a
+\qty{2500}{K} la rotazione sposterebbe il vertice di circa \qty{5}{\angstrom} in \qty{16}{ps}, nascondendo il suo moto vero. Con le
+PBC non si conserva e non c'è una rotazione rigida da togliere.}
+
+\section{Scaletta delle slide}\label{sec:slide}
+
+In \inslide{rosso} gli elementi già scelti per le slide, che sono in \texttt{slide.pdf}. Gli altri sono proposte da confermare.
+
+\input{scaletta_slide}
+
+\clearpage
+\section{Punti da verificare e limiti}
+
+\subsection{Dagli appunti alla consegna}
+
+Gli appunti manoscritti~\cite{appunti} sono stati usati come promemoria. Dove divergono, vale la consegna.
+
+\begin{table}[H]\centering
+\begin{tabularx}{\linewidth}{@{}P{5.4cm}L@{}}
+\toprule
+Negli appunti & Nella consegna \\
+\midrule
+Argon (Ar) & Argento (Ag) \\
+$\sigma=\qty{2,64}{\angstrom}$ & $\sigma=\qty{2,644}{\angstrom}$ \\
+«P7 $\to$ P5», «Poly 7 - P4» & Una sola junction, di grado 7, dal file \texttt{poly7.py} \\
+«D36-Atoms», «FCC 100 \& 256.txt» & 256 atomi, file \texttt{fcc100a256.txt} \\
+\qty{3}{ps}, senza ruolo indicato & Thermalization time $t_{th}$ \\
+«8000 step» accanto allo sharp cutoff & Almeno 8000 step per ogni prova del punto 1 \\
+$C=0{,}005$~Å² & $C=0{,}005$~Å²/eV \\
+«SD» & Interpretata come \emph{steepest descent} \\
+«3000» accanto a \qty{50}{ps}; «SPETTRI» & Nessun riscontro: restano incerti \\
+Punti 3 e 4 assenti & Bulk periodico e superficie con adatom \\
+\bottomrule
+\end{tabularx}
+\caption{Differenze tra gli appunti e la consegna.}
+\end{table}
+
+\noindent Nel testo originale ci sono due sviste, qui corrette: il punto 2 chiede il confronto con il «point 2», cioè con sé stesso (si
+intende il punto 1), e $C$ è in Å/eV invece che in Å²/eV, come richiede $\delta\mathbf r=C\,\mathbf F$.
+
+\subsection{Che cosa resta incerto}
+
+\begin{itemize}
+  \item \textbf{I coefficienti di diffusione.} Su (100) ci sono solo 3--13 hop per simulazione, su (111) i hop non sono
+    indipendenti. Non sono stati
+    calcolati né lo mean-square displacement dell'adatom né la dipendenza da $T$.
+  \item \textbf{La fusione del bulk.} Non è stata calcolata: volume fisso, cella piccola e \qty{50}{ps} non bastano.
+  \item \textbf{Il peso della junction.} Il $P_7$ cambia $\avg{T}$ di qualche percento e $\avg{u^2}$ del 20\% circa. I valori del bulk
+    descrivono quindi questo modello, non l'argento.
+\end{itemize}
+
+\clearpage
+\appendix
+\section{Codici}\label{sec:codici}
+
+\subsection*{\texttt{poly7.py}: i coefficienti della polynomial junction}
+Versione riordinata del file del corso: stesse formule, con i fattori comuni raccolti. I coefficienti coincidono con quelli originali
+alla precisione di macchina (verificato per tre insiemi di parametri). Le simulazioni usano il file originale.
+
+\codice{poly7.py}{poly7_ordinato.py}
+
+\begin{thebibliography}{99}\addcontentsline{toc}{section}{\refname}\small
+\bibitem{consegna} R.~Bergamaschini, \emph{Exercise 1: MD simulations of LJ-Ag}, testo completo in 4 punti. File locale:
+  \texttt{materials/Exercise-MD-full.pdf}.
+\bibitem{notebook} Notebook dell'esercizio: \texttt{notebooks/esame/esercizio1.ipynb}. I dati delle figure si ottengono rieseguendone il
+  codice con \texttt{docs/esercizio1\_orale/estrai\_dati.py}.
+\bibitem{note} Pagine del progetto: \texttt{book/esame/esercizio1/consegna.md} e \texttt{note\_tecniche.md}.
+\bibitem{teoria} Pagina del progetto: \texttt{book/teoria/02\_approssimazione\_adiabatica.md}, «Quando vale $T_f=T(0)/2$».
+\bibitem{orale} Pagina del progetto: \texttt{book/esame/orale\_domande.md}.
+\bibitem{appunti} Appunti manoscritti trascritti: \texttt{esercizio-1-dinamica-molecolare.md}.
+\bibitem{cms6} R.~Bergamaschini, \emph{CMS.6 -- MD simulations}, slide del corso Computational Materials Science. File locale:
+  \texttt{materials/CMS.6-MD.pdf}.
+\bibitem{lebowitz} J.~L.~Lebowitz, J.~K.~Percus, L.~Verlet, \emph{Ensemble Dependence of Fluctuations with Application to Machine
+  Computations}, Phys.\ Rev.\ \textbf{153}, 250 (1967). \href{https://doi.org/10.1103/PhysRev.153.250}{doi:10.1103/PhysRev.153.250}.
+\bibitem{buffat} Ph.~Buffat, J.-P.~Borel, \emph{Size effect on the melting temperature of gold particles}, Phys.\ Rev.\ A \textbf{13}, 2287
+  (1976). \href{https://doi.org/10.1103/PhysRevA.13.2287}{doi:10.1103/PhysRevA.13.2287}.
+\bibitem{yu} B.~D.~Yu, M.~Scheffler, \emph{Anisotropy of Growth of the Close-Packed Surfaces of Silver}, Phys.\ Rev.\ Lett.\ \textbf{77},
+  1095 (1996). \href{https://arxiv.org/abs/mtrl-th/9607007}{arXiv:mtrl-th/9607007}.
+\bibitem{ratsch} C.~Ratsch, M.~Scheffler, \emph{Density-functional theory calculations of hopping rates of surface diffusion}, Phys.\
+  Rev.\ B \textbf{58}, 13163 (1998), tabella I (il valore sperimentale è riportato da Brune et al.).
+  \href{https://arxiv.org/abs/cond-mat/9811242}{arXiv:cond-mat/9811242}.
+\end{thebibliography}
+
+\end{document}

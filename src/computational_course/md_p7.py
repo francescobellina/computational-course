@@ -4,7 +4,8 @@ Same units as :mod:`computational_course.md`: eV, Angstrom, seconds, masses in
 code units ``eV*s^2/A^2``.  The pair loop runs over all ``i < j`` pairs
 (O(N^2), compiled with Numba) and handles periodicity per direction, so the
 same code covers a free cluster (no PBC), a slab (PBC in x and y only) and a
-bulk cell (PBC in all directions).
+bulk cell (PBC in all directions).  With ``verlet_radius`` the sum runs instead
+over a Verlet cage (:class:`VerletCage`), rebuilt only when needed.
 
 The P7 coefficients ``A, ..., H`` (degree 0, ..., 7) are not computed here:
 the exercise asks to use the ones of the course file, kept unchanged in
@@ -80,6 +81,148 @@ def _lj_p7_kernel(pos, box, periodic, p7, dp7, sigma, epsilon, rp, rc, smooth):
     return epot, force, inside
 
 
+@njit(cache=True)
+def _verlet_pairs(pos, box, periodic, rv):
+    # O(N^2) search, done only when the cage is rebuilt: pairs i < j with r < rv
+    n = pos.shape[0]
+    rv2 = rv * rv
+    ii = np.empty(n * (n - 1) // 2, dtype=np.int64)
+    jj = np.empty(n * (n - 1) // 2, dtype=np.int64)
+    count = 0
+    for i in range(n - 1):
+        for j in range(i + 1, n):
+            dx = pos[i, 0] - pos[j, 0]
+            dy = pos[i, 1] - pos[j, 1]
+            dz = pos[i, 2] - pos[j, 2]
+            if periodic[0]:
+                dx -= box[0] * np.rint(dx / box[0])
+            if periodic[1]:
+                dy -= box[1] * np.rint(dy / box[1])
+            if periodic[2]:
+                dz -= box[2] * np.rint(dz / box[2])
+            if dx * dx + dy * dy + dz * dz < rv2:
+                ii[count] = i
+                jj[count] = j
+                count += 1
+    return ii[:count].copy(), jj[:count].copy()
+
+
+@njit(cache=True)
+def _lj_p7_kernel_pairs(
+    pos, ii, jj, box, periodic, p7, dp7, sigma, epsilon, rp, rc, smooth
+):
+    # same pair term as _lj_p7_kernel, but only over the listed pairs
+    n = pos.shape[0]
+    force = np.zeros_like(pos)
+    inside = np.zeros(n * (n - 1) // 2, dtype=np.bool_)
+    epot = 0.0
+    rc2 = rc * rc
+    for k in range(ii.shape[0]):
+        i = ii[k]
+        j = jj[k]
+        dx = pos[i, 0] - pos[j, 0]
+        dy = pos[i, 1] - pos[j, 1]
+        dz = pos[i, 2] - pos[j, 2]
+        if periodic[0]:
+            dx -= box[0] * np.rint(dx / box[0])
+        if periodic[1]:
+            dy -= box[1] * np.rint(dy / box[1])
+        if periodic[2]:
+            dz -= box[2] * np.rint(dz / box[2])
+        r2 = dx * dx + dy * dy + dz * dz
+        if r2 >= rc2:
+            continue
+        inside[i * n - i * (i + 1) // 2 + j - i - 1] = True
+        r = np.sqrt(r2)
+        if smooth and r > rp:
+            phi = p7[7]
+            for q in range(6, -1, -1):
+                phi = phi * r + p7[q]
+            dphi = dp7[6]
+            for q in range(5, -1, -1):
+                dphi = dphi * r + dp7[q]
+            f_over_r = -dphi / r
+        else:
+            sr6 = (sigma * sigma / r2) ** 3
+            phi = 4.0 * epsilon * (sr6 * sr6 - sr6)
+            f_over_r = 24.0 * epsilon * (2.0 * sr6 * sr6 - sr6) / r2
+        epot += phi
+        force[i, 0] += f_over_r * dx
+        force[i, 1] += f_over_r * dy
+        force[i, 2] += f_over_r * dz
+        force[j, 0] -= f_over_r * dx
+        force[j, 1] -= f_over_r * dy
+        force[j, 2] -= f_over_r * dz
+    return epot, force, inside
+
+
+@njit(cache=True)
+def _max_displacement(pos, ref):
+    d2max = 0.0
+    for i in range(pos.shape[0]):
+        dx = pos[i, 0] - ref[i, 0]
+        dy = pos[i, 1] - ref[i, 1]
+        dz = pos[i, 2] - ref[i, 2]
+        d2 = dx * dx + dy * dy + dz * dz
+        d2max = max(d2max, d2)
+    return np.sqrt(d2max)
+
+
+class VerletCage:
+    """Energy/forces with a Verlet cage (CMS.7, *MD - Advanced Topics*).
+
+    The neighbour list holds the pairs closer than ``rv > rc`` and is rebuilt
+    only when some atom has moved more than ``rebuild_fraction * (rv - rc)``
+    from the positions of the last rebuild.  With ``rebuild_fraction <= 0.5``
+    no pair outside the list can get closer than ``rc``, so energy and forces
+    are those of the full sum over pairs.  Call it like the function returned
+    by :func:`lj_p7_model`; ``n_rebuild`` counts the rebuilds.
+    """
+
+    def __init__(
+        self, params: tuple, rc: float, rv: float, rebuild_fraction: float
+    ) -> None:
+        self._params = params  # (box, periodic, p7, dp7, sigma, epsilon, r_start)
+        self.rc = rc
+        self.rv = rv
+        self.threshold = rebuild_fraction * (rv - rc)
+        self.n_rebuild = 0
+        self._ref: NDArray[np.floating] | None = None
+        self._ii = np.empty(0, dtype=np.int64)
+        self._jj = np.empty(0, dtype=np.int64)
+
+    @property
+    def n_pairs(self) -> int:
+        """Number of pairs in the current list."""
+        return int(self._ii.shape[0])
+
+    def __call__(self, pos):
+        pos = np.ascontiguousarray(pos, dtype=float)
+        box, periodic, p7, dp7, sigma, epsilon, r_start = self._params
+        if (
+            self._ref is None
+            or self._ref.shape != pos.shape
+            or _max_displacement(pos, self._ref) > self.threshold
+        ):
+            self._ii, self._jj = _verlet_pairs(pos, box, periodic, self.rv)
+            self._ref = pos.copy()
+            self.n_rebuild += 1
+        return _lj_p7_kernel_pairs(
+            pos,
+            self._ii,
+            self._jj,
+            box,
+            periodic,
+            p7,
+            dp7,
+            sigma,
+            epsilon,
+            r_start,
+            self.rc,
+            r_start < self.rc,
+        )
+
+
 def lj_p7_model(
     sigma: float,
     epsilon: float,
@@ -89,6 +232,8 @@ def lj_p7_model(
     p7: ArrayLike | None = None,
     box: ArrayLike | None = None,
     periodic: Sequence[bool] = (False, False, False),
+    verlet_radius: float | None = None,
+    rebuild_fraction: float = 0.4,
 ) -> EnergyForces:
     """Build the energy/force function of the Lennard-Jones model.
 
@@ -108,11 +253,18 @@ def lj_p7_model(
     periodic:
         Minimum-image convention per direction, e.g. ``(True, True, False)``
         for a slab with free surfaces along z.
+    verlet_radius:
+        If given, use a Verlet cage of this radius (``> rc``) instead of the
+        full sum over all pairs; see :class:`VerletCage`.
+    rebuild_fraction:
+        Rebuild the cage when an atom has moved more than
+        ``rebuild_fraction * (verlet_radius - rc)``; at most 0.5.
 
     Returns
     -------
     EnergyForces
-        ``energy_forces(pos) -> (epot, forces, inside)``.
+        ``energy_forces(pos) -> (epot, forces, inside)``; a :class:`VerletCage`
+        when ``verlet_radius`` is given.
     """
     smooth = rp is not None
     if smooth:
@@ -133,6 +285,16 @@ def lj_p7_model(
         raise ValueError("box is required for periodic directions")
     cell = np.ones(3) if box is None else np.asarray(box, dtype=float)
     r_start = rp if smooth else rc
+
+    if verlet_radius is not None:
+        if verlet_radius <= rc:
+            raise ValueError("verlet_radius must be larger than rc")
+        if not 0.0 < rebuild_fraction <= 0.5:
+            raise ValueError("expected 0 < rebuild_fraction <= 0.5")
+        if np.any(flags & (cell <= 2.0 * verlet_radius)):
+            raise ValueError("periodic box lengths must exceed 2 * verlet_radius")
+        params = (cell, flags, coeffs, dcoeffs, sigma, epsilon, r_start)
+        return VerletCage(params, rc, verlet_radius, rebuild_fraction)
 
     def energy_forces(pos):
         return _lj_p7_kernel(

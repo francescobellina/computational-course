@@ -22,7 +22,7 @@ $P_7$ il problema sparisce (verifica)».
 ## Esercizio 1 — MD di Ag con Lennard-Jones
 
 Riferimenti principali: il notebook della consegna
-[Exercise 1 (PART 1 + 2)](../../notebooks/esame/esercizio1_part1_2.ipynb),
+[Exercise 1](../../notebooks/esame/esercizio1.ipynb),
 la [teoria della steepest descent](../teoria/06_steepest_descent.md) e il
 riquadro sulle [condizioni di $T_f=T(0)/2$](#sec:tini-mezzi).
 
@@ -44,8 +44,8 @@ primi vicini; (3) equilibrio, con la media presa dopo il transiente $t_{th}$.
 
 - **Condizione 1, nel punto 1.** Il reticolo del file non è un minimo: il
   rilassamento libera $\Delta U=0.22$ eV, e $\langle T\rangle$ sale di
-  $\Delta U/(3Nk_B)=3.4$ K. A 30 K il rapporto è $1.21$, a 2500 K l'effetto
-  non si vede. La previsione coincide con la misura entro 3 K.
+  $\Delta U/(3Nk_B)=3.3$ K. A 30 K il rapporto è $1.21$, a 2500 K l'effetto
+  non si vede. La previsione coincide con la misura entro 1 K.
 - **Condizione 2, al primo ordine, ad alta $T$.** Sviluppando il potenziale
   di un legame, $V=\tfrac12kx^2+cx^3+dx^4$, si ottiene
   $\langle T\rangle/(T_\text{ini}/2)\simeq1-A\,k_B\langle T\rangle$, con
@@ -54,22 +54,22 @@ primi vicini; (3) equilibrio, con la media presa dopo il transiente $t_{th}$.
   dell'energia e $\langle T\rangle$ scende **linearmente**. Nel cluster con
   LJ senza taglio la pendenza è circa la metà di quella di un singolo legame.
 - **Condizione 2, del tutto, sopra circa 1000 K.** Gli atomi di superficie
-  lasciano il sito (39 a 2500 K) e il sistema esce dal bacino del minimo.
+  lasciano il sito (33 a 2500 K) e il sistema esce dal bacino del minimo.
   Minimizzando la configurazione finale si trova un minimo **più alto** del
-  cubo di $+1.9$ eV: si sono formati difetti, che trattengono energia
+  cubo di $+1.1$ eV: si sono formati difetti, che trattengono energia
   potenziale. Il rapporto scende a $0.86$.
 - **Un effetto del modello, tra 100 e 900 K.** Il rapporto supera 1 (fino a
-  $1.033$) solo con il raccordo $P_7$, che è molto curvo tra 4.2 e 4.5 Å e si
-  comporta come un irrigidimento ($A<0$). Il controllo a 500 K dà $0.976$ con
-  il taglio netto e $0.983$ con LJ senza taglio.
+  $1.034$) solo con il raccordo $P_7$, che è molto curvo tra 4.2 e 4.5 Å e si
+  comporta come un irrigidimento ($A<0$). Il controllo a 500 K dà $0.977$ con
+  il taglio netto e $0.982$ con LJ senza taglio.
 - **La condizione 3 è rispettata:** si scartano i primi 3 ps. $T(t)$ dimezza in
-  25–40 fs e poi fluttua del 4%, come previsto per un solido armonico in NVE.
+  26–40 fs e poi fluttua del 4%, come previsto per un solido armonico in NVE.
 
-**In una frase:** la regola vale a bassa temperatura ($1.002$ a 30 K).
+**In una frase:** la regola vale a bassa temperatura ($1.005$ a 30 K).
 Peggiora linearmente per l'anarmonicità e perde significato quando gli atomi
 escono dal bacino di partenza.
 
-*Dove:* notebook PART 1 + 2, §3 e §4.
+*Dove:* notebook dell'Esercizio 1, §2.
 :::
 
 (sec:orale-modello)=
@@ -140,11 +140,11 @@ escono dal bacino di partenza.
 - Il testo parla di centro del cluster e di vertici del cubo: è un oggetto
   finito, con le superfici.
 - Con le PBC non ci sarebbero superfici. Con il taglio netto a 300 K e 1 fs,
-  nel cluster 46 coppie attraversano $r_c$ ($\delta E/|\langle E\rangle|=6.7\times10^{-5}$),
-  nel cristallo periodico nessuna ($1.3\times10^{-7}$). Sono gli atomi di
+  nel cluster 50 coppie attraversano $r_c$ ($\delta E/|\langle E\rangle|=6.2\times10^{-5}$),
+  nel cristallo periodico nessuna ($1.5\times10^{-7}$). Sono gli atomi di
   superficie, meno legati, a portare le coppie oltre $r_c$. A 1200 K anche il
-  cristallo ha attraversamenti (410), e il taglio netto fallisce comunque.
-- *Dove:* [PART 1 + 2](../../notebooks/esame/esercizio1_part1_2.ipynb), §1 (cluster contro cristallo periodico).
+  cristallo ha attraversamenti (356), e il taglio netto fallisce comunque.
+- *Dove:* [Exercise 1](../../notebooks/esame/esercizio1.ipynb), §1 (approfondimento «cluster contro cristallo periodico»).
 :::
 
 **A7. Perché nella cella solo 4 degli 8 vertici del cubo sono occupati?**
@@ -190,9 +190,9 @@ passo, equipartizione), non per previsioni quantitative sull'Ag.
 - Non vede uno spostamento costante della media. A 30 K con 20 fs il criterio
   è rispettato ($6\times10^{-6}$), ma la media è più alta di $E_0$ del 4% di
   $K_0$ (energia ombra, $\omega\Delta t\approx1$ per il modo più veloce).
-  Rispetto a 2 fs, $\langle T\rangle$ cambia dell'1.3%: poco, rispetto agli
+  Rispetto a 2 fs, $\langle T\rangle$ cambia dell'1.2%: poco, rispetto agli
   effetti discussi nel punto 2.
-- *Dove:* [PART 1 + 2](../../notebooks/esame/esercizio1_part1_2.ipynb), §1 (controlli sul passo).
+- *Dove:* [Exercise 1](../../notebooks/esame/esercizio1.ipynb), §1 (approfondimento «che cosa non vede il criterio»).
 :::
 
 **B3. Perché il passo ottimale scende con la temperatura?**
@@ -218,10 +218,10 @@ parallele tra loro, finché la simulazione è stabile.
 
 :::{dropdown} Risposta
 - A 30 K nessuna coppia attraversa $r_c$: i due potenziali coincidono, e sono
-  validi tutti i passi fino a 25 fs.
-- A 300 K ci sono già 46 attraversamenti in 8 ps, e
-  $\delta E/|\langle E\rangle|\approx7\times10^{-5}$ anche a 1 fs: la curva è
-  **piatta**. A 2500 K gli attraversamenti sono circa 14 500.
+  validi tutti i passi fino a 20 fs (25 fs passa con un solo seme su 4).
+- A 300 K ci sono già 50 attraversamenti in 8 ps, e
+  $\delta E/|\langle E\rangle|\approx6\times10^{-5}$ anche a 1 fs: la curva è
+  **piatta**. A 2500 K gli attraversamenti sono circa 14 300.
 - Gli attraversamenti dipendono dalla temperatura, non dal passo: ridurre
   $\Delta t$ non aiuta.
 :::
@@ -249,12 +249,15 @@ troppo poco tempo dopo la termalizzazione per una media affidabile.
 
 :::{dropdown} Risposta
 $\delta E$ viene da una sola traiettoria, quindi cambia di qualche punto
-percentuale con il seme delle velocità. Ho ripetuto il passo ottimale e il
-successivo con 4 semi: i passi ottimali (20, 8, 3, 2 fs) sono validi con tutti
-e 4, mentre il successivo fallisce con la maggior parte. A 1200 K, 4 fs passa
-con 2 semi su 4: è al limite, e 3 fs è la scelta sicura.
+percentuale con il seme delle velocità. Vicino alla soglia un solo seme può
+decidere: a 1200 K, cambiando solo l'ordine degli atomi nel file, il passo
+ottimale con un seme passava da 3 a 4 fs. Per questo ho fatto l'intera
+scansione con 4 semi, e considero valido un passo solo se rispetta il criterio
+con tutti. I passi ottimali (20, 8, 3, 2 fs) sono validi con tutti e 4; il
+successivo fallisce con tutti, tranne a 1200 K, dove 4 fs passa con 3 semi su
+4: è al limite, e 3 fs è la scelta sicura.
 
-*Dove:* [PART 1 + 2](../../notebooks/esame/esercizio1_part1_2.ipynb), §1 (controlli sul passo).
+*Dove:* [Exercise 1](../../notebooks/esame/esercizio1.ipynb), §1 (scansione del passo con 4 semi).
 :::
 
 **B9. Come ha scelto il passo per le temperature intermedie del punto 2?**
@@ -274,15 +277,15 @@ sotto $10^{-5}$.
 :::{dropdown} Risposta
 Il vertice ha 3 primi vicini invece di 12, quindi è trattenuto da meno legami
 e il potenziale attorno a lui è più morbido: a parità di energia, l'ampiezza è
-maggiore. A 30 K l'rms è $0.075$ Å contro $0.025$ Å, circa 3 volte.
+maggiore. A 30 K l'rms è $0.072$ Å contro $0.024$ Å, circa 3 volte.
 :::
 
 **C2. Che cosa cambia a 2500 K?**
 
 :::{dropdown} Risposta
-Il centro vibra ancora attorno al sito: rms $0.19$ Å, al massimo $0.5$ Å,
+Il centro vibra ancora attorno al sito: rms $0.18$ Å, al massimo $0.4$ Å,
 molto meno della distanza tra primi vicini (2.94 Å). Il vertice si allontana
-fino a $2.6$ Å e vaga sulla superficie: l'interno resta solido, la superficie
+fino a $3.5$ Å, più di una distanza tra primi vicini, e vaga sulla superficie: l'interno resta solido, la superficie
 diventa mobile.
 :::
 
@@ -300,7 +303,7 @@ qualche centesimo di Å verso $+x,+y$, coincide con quello trovato dalla
 :::{dropdown} Risposta
 In un cluster isolato il momento angolare si conserva. Se non è nullo, il
 cluster **ruota rigidamente** per tutto il run: a 2500 K il vertice, a 12.6 Å
-dal centro, si sposterebbe di 7.3 Å in 16 ps per la sola rotazione, e la
+dal centro, si sposterebbe di 5.3 Å in 16 ps per la sola rotazione, e la
 traiettoria non mostrerebbe più le vibrazioni. `assign_vel` toglie solo la
 quantità di moto; poi le velocità si riscalano a $T_\text{ini}$.
 :::
@@ -407,8 +410,8 @@ la steepest descent converge in meno di un secondo.
 :::{dropdown} Risposta
 Il reticolo del file non è un minimo: c'è un'energia potenziale in eccesso
 $\Delta U=0.22$ eV, che si divide anch'essa a metà. Quindi
-$\langle T\rangle_1=\langle T\rangle_2+\Delta U/(3Nk_B)$, cioè $+3.4$ K a
-tutte le temperature, verificato entro 3 K. In proporzione pesa molto a
+$\langle T\rangle_1=\langle T\rangle_2+\Delta U/(3Nk_B)$, cioè $+3.3$ K a
+tutte le temperature, verificato entro 1 K. In proporzione pesa molto a
 bassa $T$: a 30 K il rapporto è $1.21$ invece di $1.00$.
 :::
 
@@ -422,9 +425,9 @@ bassa $T$: a 30 K il rapporto è $1.21$ invece di $1.00$.
   asimmetrico (facile da allungare, difficile da comprimere) mette più energia
   nel potenziale. Per questo lo scarto è negativo e lineare in $T$.
 - Nel cluster con LJ senza taglio la pendenza è circa la metà
-  ($A_\text{eff}/A=0.45$–$0.57$): ogni atomo è tenuto da molti legami in
+  ($A_\text{eff}/A$ da $0.43$ a 50 K a $0.64$ a 700 K): ogni atomo è tenuto da molti legami in
   direzioni diverse.
-- *Dove:* PART 1 + 2, §4.3.
+- *Dove:* Exercise 1, §2 (approfondimento «anarmonicità»).
 :::
 
 **E3. Perché tra 100 e 900 K $\langle T\rangle$ è invece **sopra** $T_\text{ini}/2$?**
@@ -433,25 +436,25 @@ bassa $T$: a 30 K il rapporto è $1.21$ invece di $1.00$.
 È un effetto del raccordo. Tra 4.2 e 4.5 Å il $P_7$ deve annullare energia e
 tre derivate in 0.3 Å, quindi è molto curvo: fino a 5.9 eV/Å², contro 0.16 di
 LJ in $r_p$. Si comporta come un irrigidimento ($A<0$). Controllo a 500 K: il
-rapporto è $1.033$ con il $P_7$, $0.976$ con il taglio netto e $0.983$ con LJ
+rapporto è $1.034$ con il $P_7$, $0.977$ con il taglio netto e $0.982$ con LJ
 senza taglio.
 :::
 
 **E4. Che cosa succede sopra circa 1000 K?**
 
 :::{dropdown} Risposta
-Gli atomi di superficie lasciano il sito (da 1 a 900 K a 39 a 2500 K), e la
+Gli atomi di superficie lasciano il sito (1 a 1200 K, 33 a 2500 K), e la
 loro ampiezza di oscillazione arriva al 25% della distanza tra primi vicini.
 Il sistema esce dal bacino. Minimizzando la configurazione finale si trova un
-minimo più alto del cubo di $+1.9$ eV: sono difetti che immagazzinano energia
+minimo più alto del cubo di $+1.1$ eV: sono difetti che immagazzinano energia
 potenziale, come un calore latente. Per questo $\langle T\rangle$ scende più
 del previsto.
 :::
 
-**E5. Con LJ senza taglio, a 2000 K, il rapporto torna vicino a 1. La regola torna a valere?**
+**E5. Con LJ senza taglio, a 2500 K, il rapporto risale verso 1. La regola torna a valere?**
 
 :::{dropdown} Risposta
-No. La configurazione finale minimizzata è 8–11 eV **sotto** il cubo: il
+No. La configurazione finale minimizzata è 9–10 eV **sotto** il cubo: il
 cluster si è riorganizzato in una forma più stabile (il cubo con spigoli non è
 la forma di minima energia). L'energia liberata lo scalda di oltre 100 K e
 compensa per caso l'anarmonicità. Fuori dal bacino il rapporto non ha un
@@ -461,7 +464,7 @@ valore definito.
 **E6. A che cosa serve $t_{th}$? Cosa succede se non si scarta il transiente?**
 
 :::{dropdown} Risposta
-Partendo dal minimo, $T(t)$ dimezza in 25–40 fs (circa un quarto del periodo
+Partendo dal minimo, $T(t)$ dimezza in 26–40 fs (circa un quarto del periodo
 di vibrazione più breve) e poi oscilla. Se la media includesse i primi
 istanti, in cui $T\approx T_\text{ini}$, sarebbe spostata verso l'alto e
 servirebbero diversi ps per diluirli. Con $t_{th}=3$ ps si media solo lo stato

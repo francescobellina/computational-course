@@ -154,3 +154,72 @@ def test_remove_angular_momentum_keeps_linear_momentum(cluster):
         np.cross(rel, new).sum(axis=0) / (vmax * np.abs(rel).max()), 0.0, atol=1e-12
     )
     np.testing.assert_allclose((new - vel).sum(axis=0) / vmax, 0.0, atol=1e-12)
+
+
+@pytest.mark.parametrize(
+    "periodic", [(False, False, False), (True, True, False), (True, True, True)]
+)
+def test_verlet_cage_matches_full_sum(periodic):
+    pos, cell = fcc_supercell(A_AG, 4, 4, 4)
+    box = np.diag(cell)
+    full = lj_p7_model(SIGMA, EPSILON, RC, rp=RP, p7=P7, box=box, periodic=periodic)
+    cage = lj_p7_model(
+        SIGMA,
+        EPSILON,
+        RC,
+        rp=RP,
+        p7=P7,
+        box=box,
+        periodic=periodic,
+        verlet_radius=RC + 0.5,
+    )
+    rng = np.random.default_rng(3)
+    p = pos.copy()
+    for _ in range(6):
+        p = p + 0.03 * rng.standard_normal(pos.shape)
+        e_full, f_full, in_full = full(p)
+        e_cage, f_cage, in_cage = cage(p)
+        assert e_cage == pytest.approx(e_full, rel=1e-12)
+        np.testing.assert_allclose(f_cage, f_full, rtol=0, atol=1e-11)
+        np.testing.assert_array_equal(in_cage, in_full)
+    assert 1 < cage.n_rebuild < 6
+
+
+def test_verlet_cage_rebuilds_only_when_needed():
+    pos, _ = fcc_supercell(A_AG, 3, 3, 3)
+    cage = lj_p7_model(SIGMA, EPSILON, RC, rp=RP, p7=P7, verlet_radius=RC + 0.5)
+    cage(pos)
+    assert cage.n_rebuild == 1
+    assert cage.threshold == pytest.approx(0.2)
+    small = pos.copy()
+    small[0, 0] += 0.19
+    cage(small)
+    assert cage.n_rebuild == 1
+    big = pos.copy()
+    big[0, 0] += 0.21
+    cage(big)
+    assert cage.n_rebuild == 2
+
+
+def test_verlet_cage_gives_the_same_dynamics(cluster):
+    vel = assign_vel(len(cluster), MASS, 1200.0, seed=5)
+    full = lj_p7_model(SIGMA, EPSILON, RC, rp=RP, p7=P7)
+    cage = lj_p7_model(SIGMA, EPSILON, RC, rp=RP, p7=P7, verlet_radius=RC + 0.5)
+    a = run_nve(cluster, vel, MASS, 2e-15, 500, full)
+    b = run_nve(cluster, vel, MASS, 2e-15, 500, cage)
+    assert cage.n_rebuild > 1
+    np.testing.assert_allclose(b["etot"], a["etot"], rtol=1e-10)
+    np.testing.assert_allclose(b["pos"], a["pos"], rtol=0, atol=1e-8)
+    assert b["n_cross"] == a["n_cross"]
+
+
+def test_verlet_cage_invalid_arguments():
+    box = (12.0, 12.0, 12.0)
+    with pytest.raises(ValueError):
+        lj_p7_model(SIGMA, EPSILON, RC, verlet_radius=RC)
+    with pytest.raises(ValueError):
+        lj_p7_model(SIGMA, EPSILON, RC, verlet_radius=5.0, rebuild_fraction=0.6)
+    with pytest.raises(ValueError):
+        lj_p7_model(
+            SIGMA, EPSILON, RC, box=box, periodic=(True,) * 3, verlet_radius=6.5
+        )
